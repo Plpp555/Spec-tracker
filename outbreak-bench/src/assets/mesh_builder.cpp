@@ -23,12 +23,36 @@ static float det3(const Mat34& m) {
          m.r[0][2] * (m.r[1][0] * m.r[2][1] - m.r[1][1] * m.r[2][0]);
 }
 
+// normal matrix: cofactor matrix of the upper 3x3 (== det * inverse transpose), sign corrected for mirrored transforms
+static Mat34 normalMatrix(const Mat34& m) {
+  Mat34 n;
+  const float(*a)[4] = m.r;
+  n.r[0][0] = a[1][1] * a[2][2] - a[1][2] * a[2][1];
+  n.r[0][1] = a[1][2] * a[2][0] - a[1][0] * a[2][2];
+  n.r[0][2] = a[1][0] * a[2][1] - a[1][1] * a[2][0];
+  n.r[1][0] = a[0][2] * a[2][1] - a[0][1] * a[2][2];
+  n.r[1][1] = a[0][0] * a[2][2] - a[0][2] * a[2][0];
+  n.r[1][2] = a[0][1] * a[2][0] - a[0][0] * a[2][1];
+  n.r[2][0] = a[0][1] * a[1][2] - a[0][2] * a[1][1];
+  n.r[2][1] = a[0][2] * a[1][0] - a[0][0] * a[1][2];
+  n.r[2][2] = a[0][0] * a[1][1] - a[0][1] * a[1][0];
+  for (int i = 0; i < 3; i++) n.r[i][3] = 0.f;
+  if (det3(m) < 0.f)
+    for (int i = 0; i < 3; i++)
+      for (int j = 0; j < 3; j++) n.r[i][j] = -n.r[i][j];
+  return n;
+}
+
 void MeshBuilder::push(const Mat34& m) {
   stack_.push_back(mul(stack_.back(), m));
+  nstack_.push_back(normalMatrix(stack_.back()));
   flip_ = det3(stack_.back()) < 0.f;
 }
 void MeshBuilder::pop() {
-  if (stack_.size() > 1) stack_.pop_back();
+  if (stack_.size() > 1) {
+    stack_.pop_back();
+    nstack_.pop_back();
+  }
   flip_ = det3(stack_.back()) < 0.f;
 }
 void MeshBuilder::pushTRS(Vec3 t, Quat q, float s) { push(mat34FromQTS(q, t, s)); }
@@ -37,7 +61,7 @@ u32 MeshBuilder::emit(Vec3 lp, Vec3 ln, float u, float v) {
   const Mat34& m = stack_.back();
   GVert g;
   g.p = transformPoint(m, lp);
-  g.n = normalize(transformDir(m, ln));
+  g.n = normalize(transformDir(nstack_.back(), ln));
   g.u = u;
   g.v = v;
   g.r = unorm8(style.color.x);
@@ -362,10 +386,11 @@ void MeshBuilder::append(const MeshBuilder& o) {
 void MeshBuilder::append(const MeshBuilder& o, const Mat34& m) {
   u32 base = (u32)verts.size();
   const bool fl = det3(m) < 0.f;
+  const Mat34 nm = normalMatrix(m);
   for (const GVert& v : o.verts) {
     GVert g = v;
     g.p = transformPoint(m, v.p);
-    g.n = normalize(transformDir(m, v.n));
+    g.n = normalize(transformDir(nm, v.n));
     verts.push_back(g);
   }
   for (size_t i = 0; i + 2 < o.idx.size(); i += 3) {

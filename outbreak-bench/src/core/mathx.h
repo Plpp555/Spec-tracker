@@ -69,18 +69,18 @@ OB_FORCEINLINE float angleDiff(float a, float b) { return wrapAngle(a - b); }
 struct Vec2 {
   float x = 0, y = 0;
   Vec2() = default;
-  Vec2(float x_, float y_) : x(x_), y(y_) {}
+  constexpr Vec2(float x_, float y_) : x(x_), y(y_) {}
 };
 struct Vec3 {
   float x = 0, y = 0, z = 0;
   Vec3() = default;
-  Vec3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
-  explicit Vec3(float s) : x(s), y(s), z(s) {}
+  constexpr Vec3(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+  constexpr explicit Vec3(float s) : x(s), y(s), z(s) {}
 };
 struct Vec4 {
   float x = 0, y = 0, z = 0, w = 0;
   Vec4() = default;
-  Vec4(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+  constexpr Vec4(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
   Vec4(const Vec3& v, float w_) : x(v.x), y(v.y), z(v.z), w(w_) {}
 };
 

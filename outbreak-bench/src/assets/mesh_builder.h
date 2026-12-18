@@ -94,6 +94,7 @@ class MeshBuilder {
   u32 emit(Vec3 p, Vec3 n, float u, float v);
   void triIdx(u32 a, u32 b, u32 c);
   std::vector<Mat34> stack_ = {Mat34()};
+  std::vector<Mat34> nstack_ = {Mat34()};  // normal matrices (cofactor of the upper 3x3)
   bool flip_ = false;  // mirrored transform -> flip winding
 };
 
