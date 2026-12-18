@@ -616,7 +616,7 @@ void Renderer::renderFrame(const FrameData& f) {
   };
 
   // shadows
-  if (shadowsOn || !s.shadowInit) {
+  if (!f.uiOnly && (shadowsOn || !s.shadowInit)) {
     for (u32 c = 0; c < kShadowCascades; c++) {
       VkClearValue cv;
       cv.depthStencil = {1.f, 0};
@@ -638,7 +638,7 @@ void Renderer::renderFrame(const FrameData& f) {
   vkCmdWriteTimestamp(cb, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, s.queries, 1);
 
   // main
-  {
+  if (!f.uiOnly) {
     VkClearValue cv[2];
     cv[0].color = {{0.f, 0.f, 0.f, 1.f}};
     cv[1].depthStencil = {0.f, 0};
@@ -697,7 +697,7 @@ void Renderer::renderFrame(const FrameData& f) {
   vkCmdWriteTimestamp(cb, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, s.queries, 2);
 
   // post chain
-  {
+  if (!f.uiOnly) {
     float pc[16];
     auto draw3 = [&](VkPipeline p, VkDescriptorSet set) {
       vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, p);
@@ -835,7 +835,7 @@ void Renderer::renderFrame(const FrameData& f) {
     vkCmdBindPipeline(pb, VK_PIPELINE_BIND_POINT_GRAPHICS, win ? I.pPresentSwap : I.pPresentOff);
     vkCmdBindDescriptorSets(pb, VK_PIPELINE_BIND_POINT_GRAPHICS, I.pipeLayout, 1, 1, &s.setPresent, 0, nullptr);
     vkCmdPushConstants(pb, I.pipeLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, 32, pc);
-    vkCmdDraw(pb, 6, 1, 0, 0);
+    if (!f.uiOnly) vkCmdDraw(pb, 6, 1, 0, 0);  // the 3D picture (letterboxed)
     if (s.nUi) {
       vkCmdBindPipeline(pb, VK_PIPELINE_BIND_POINT_GRAPHICS, win ? I.pUiSwap : I.pUiOff);
       vkCmdBindDescriptorSets(pb, VK_PIPELINE_BIND_POINT_GRAPHICS, I.pipeLayout, 1, 1, &I.setFont, 0, nullptr);

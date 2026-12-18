@@ -277,8 +277,11 @@ class Sim {
 
   // spatial hash of living zombies (2 m cells), rebuilt every tick
   int hashN_ = 0;
-  std::vector<u32> hashStart_, hashList_, hashCursor_;
+  std::vector<u32> hashStart_, hashList_;
   std::vector<float> hashX_, hashZ_;
+  // scratch of the parallel (deterministic, thread count independent) counting sort
+  std::vector<u32> hashCell_, hashBand_, hashCnt_, hashSeg_, hashBandBase_, hashBlockAlive_, hashBlockDead_;
+  std::vector<std::vector<u32>> hashNewDead_;
   // spatial hash of defenders (8 m cells)
   int defHashN_ = 0;
   std::vector<u32> defStart_, defList_, defCursor_;

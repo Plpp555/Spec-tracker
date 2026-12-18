@@ -260,6 +260,29 @@ void Director::environment(const Sim& sim) {
   p.fade = 0.f;
 }
 
+void Director::composeMenu(const Sim& sim, float time) {
+  const float savedT = t_;
+  t_ = 5.0f;  // dusk, no rain
+  environment(sim);
+  t_ = 20.f + time;  // only drives the handheld noise
+  Rig r;
+  r.pos = Vec3(7.f * fsin(time * 0.10f), 2.15f + 0.2f * fsin(time * 0.17f), 45.f);
+  r.target = Vec3(1.5f * fsin(time * 0.10f + 1.f), 1.9f, 6.f);
+  r.focal = 30.f;
+  r.focus = 14.f;
+  r.dof = 5.f;
+  r.shake = 0.25f;
+  finishCamera(r, sim);
+  f_.post.fade = 0.f;
+  f_.cut = false;
+  f_.shot = 0;
+  f_.shotTime = time;
+  f_.caption = nullptr;
+  f_.captionSub = nullptr;
+  f_.captionAlpha = f_.titleAlpha = f_.endAlpha = 0.f;
+  t_ = savedT;
+}
+
 void Director::compose(const Sim& sim) {
   const float t = t_;
   const int shot = shotAt(t);

@@ -42,6 +42,8 @@ class Director {
   float preStep(Sim& sim, float dt);
   // Call after Sim::step(): evaluates camera, environment and post processing for this frame.
   void compose(const Sim& sim);
+  // Menu backdrop: slow handheld drift behind the line at dusk. Does not use or advance the film clock.
+  void composeMenu(const Sim& sim, float time);
 
   const DirectorFrame& frame() const { return f_; }
   float time() const { return t_; }

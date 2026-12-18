@@ -138,46 +138,116 @@ bool Sim::flowDirAt(float x, float z, float* dx, float* dz) const {
 // ------------------------------------------------------------------------------------------------------------------
 // spatial hashes
 void Sim::rebuildHashes() {
+  // Deterministic parallel counting sort of the living zombies into 2 m cells.  Blocks of slots and bands of cell rows have a
+  // fixed size (independent of the number of threads), and within a cell zombies stay ordered by slot index, so the result
+  // is bit identical to a serial build on every device.
   const int N = hashN_;
   const float g0 = city_->g0, cell = city_->cell;
-  std::fill(hashStart_.begin(), hashStart_.end(), 0u);
-  u32 alive = 0, dead = 0;
-  auto cellOf = [&](const Agent& a) {
-    int ix = clampi((int)((a.x - g0) / cell), 0, N - 1), iz = clampi((int)((a.z - g0) / cell), 0, N - 1);
-    return iz * N + ix;
-  };
-  for (u32 i = zFirst_; i < zFirst_ + zSlots_; i++) {
-    Agent& a = ag_[i];
-    if (a.state == AS_MOVE || a.state == AS_ATTACK || a.state == AS_STAGGER || a.state == AS_CRAWL) {
-      hashStart_[(size_t)cellOf(a) + 1]++;
-      alive++;
-    } else if (a.state == AS_DEAD) {
-      dead++;
-      if (a.pad == 0) {  // newly dead: enters the corpse queue (ordered by slot index within the tick)
-        a.pad = 1;
-        corpseQueue_.push_back(i);
+  constexpr u32 kBlock = 512, kBands = 64;
+  const u32 nSlots = zSlots_;
+  const u32 nb = (nSlots + kBlock - 1u) / kBlock;
+  const u32 rowsPerBand = ((u32)N + kBands - 1u) / kBands;
+  const u32 nBands = ((u32)N + rowsPerBand - 1u) / rowsPerBand;
+  hashCell_.resize(nSlots);
+  hashBand_.resize(nSlots);
+  hashCnt_.assign((size_t)nb * nBands, 0u);
+  hashSeg_.resize((size_t)nb * nBands);
+  hashBlockAlive_.assign(nb, 0u);
+  hashBlockDead_.assign(nb, 0u);
+  if (hashNewDead_.size() < nb) hashNewDead_.resize(nb);
+  // pass A: classify every slot, count per (block, band)
+  jobs().parallelFor(nb, 1, [&](u32 b0, u32 b1, u32) {
+    for (u32 b = b0; b < b1; b++) {
+      u32* cnt = &hashCnt_[(size_t)b * nBands];
+      u32 alive = 0, dead = 0;
+      std::vector<u32>& nd = hashNewDead_[b];
+      nd.clear();
+      const u32 s0 = b * kBlock, s1 = std::min(nSlots, s0 + kBlock);
+      for (u32 k = s0; k < s1; k++) {
+        Agent& a = ag_[zFirst_ + k];
+        if (a.state == AS_MOVE || a.state == AS_ATTACK || a.state == AS_STAGGER || a.state == AS_CRAWL) {
+          const int ix = clampi((int)((a.x - g0) / cell), 0, N - 1), iz = clampi((int)((a.z - g0) / cell), 0, N - 1);
+          hashCell_[k] = (u32)(iz * N + ix);
+          cnt[(u32)iz / rowsPerBand]++;
+          alive++;
+        } else {
+          hashCell_[k] = 0xffffffffu;
+          if (a.state == AS_DEAD) {
+            dead++;
+            if (a.pad == 0) {  // newly dead: enters the corpse queue (ordered by slot index)
+              a.pad = 1;
+              nd.push_back(zFirst_ + k);
+            }
+          }
+        }
       }
+      hashBlockAlive_[b] = alive;
+      hashBlockDead_[b] = dead;
     }
+  });
+  u32 alive = 0, dead = 0;
+  for (u32 b = 0; b < nb; b++) {
+    alive += hashBlockAlive_[b];
+    dead += hashBlockDead_[b];
+    for (u32 i : hashNewDead_[b]) corpseQueue_.push_back(i);
   }
   aliveZ_ = alive;
   stats_.zombiesAlive = alive;
   stats_.zombiesDead = dead;
-  for (size_t c = 0; c < (size_t)N * (size_t)N; c++) hashStart_[c + 1] += hashStart_[c];
-  std::copy(hashStart_.begin(), hashStart_.end() - 1, hashCursor_.begin());
+  hashBandBase_.assign((size_t)nBands + 1u, 0u);
+  for (u32 band = 0; band < nBands; band++) {
+    u32 run = hashBandBase_[band];
+    for (u32 b = 0; b < nb; b++) {
+      hashSeg_[(size_t)b * nBands + band] = run;
+      run += hashCnt_[(size_t)b * nBands + band];
+    }
+    hashBandBase_[band + 1u] = run;
+  }
   if (hashList_.size() < alive) {
     hashList_.resize(alive + 1024);
     hashX_.resize(alive + 1024);
     hashZ_.resize(alive + 1024);
   }
-  for (u32 i = zFirst_; i < zFirst_ + zSlots_; i++) {
-    const Agent& a = ag_[i];
-    if (a.state == AS_MOVE || a.state == AS_ATTACK || a.state == AS_STAGGER || a.state == AS_CRAWL) {
-      u32 p = hashCursor_[(size_t)cellOf(a)]++;
-      hashList_[p] = i;
-      hashX_[p] = a.x;
-      hashZ_[p] = a.z;
+  // pass B: stable partition of the living slots by band
+  jobs().parallelFor(nb, 1, [&](u32 b0, u32 b1, u32) {
+    for (u32 b = b0; b < b1; b++) {
+      u32 off[kBands];
+      for (u32 band = 0; band < nBands; band++) off[band] = hashSeg_[(size_t)b * nBands + band];
+      const u32 s0 = b * kBlock, s1 = std::min(nSlots, s0 + kBlock);
+      for (u32 k = s0; k < s1; k++) {
+        const u32 c = hashCell_[k];
+        if (c == 0xffffffffu) continue;
+        hashBand_[off[(c / (u32)N) / rowsPerBand]++] = k;
+      }
     }
-  }
+  });
+  // pass C: every band sorts its own cells (counting sort, stable)
+  jobs().parallelFor(nBands, 1, [&](u32 b0, u32 b1, u32) {
+    thread_local std::vector<u32> cur;
+    for (u32 band = b0; band < b1; band++) {
+      const u32 c0 = band * rowsPerBand * (u32)N;
+      const u32 c1 = std::min((u32)N * (u32)N, (band + 1u) * rowsPerBand * (u32)N);
+      const u32 e0 = hashBandBase_[band], e1 = hashBandBase_[band + 1u];
+      cur.assign((size_t)(c1 - c0), 0u);
+      for (u32 e = e0; e < e1; e++) cur[hashCell_[hashBand_[e]] - c0]++;
+      u32 run = e0;
+      for (u32 c = c0; c < c1; c++) {
+        const u32 n = cur[c - c0];
+        hashStart_[c] = run;
+        cur[c - c0] = run;
+        run += n;
+      }
+      for (u32 e = e0; e < e1; e++) {
+        const u32 k = hashBand_[e];
+        const u32 p = cur[hashCell_[k] - c0]++;
+        const Agent& a = ag_[zFirst_ + k];
+        hashList_[p] = zFirst_ + k;
+        hashX_[p] = a.x;
+        hashZ_[p] = a.z;
+      }
+    }
+  });
+  hashStart_[(size_t)N * (size_t)N] = alive;
   // recycle the oldest corpses
   while (corpseQueue_.size() - corpseHead_ > cfg_.corpseMax) {
     u32 i = corpseQueue_[corpseHead_++];
@@ -757,7 +827,6 @@ void Sim::init(const CityData* city, const ModelLibrary* lib, const SimConfig& c
 
   hashN_ = gn;
   hashStart_.assign((size_t)gn * (size_t)gn + 1, 0u);
-  hashCursor_.assign((size_t)gn * (size_t)gn + 1, 0u);
   hashList_.assign(cfg_.zombieMax + 1024u, 0u);
   hashX_.assign(cfg_.zombieMax + 1024u, 0.f);
   hashZ_.assign(cfg_.zombieMax + 1024u, 0.f);

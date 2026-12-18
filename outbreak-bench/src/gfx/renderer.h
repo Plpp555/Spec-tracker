@@ -140,6 +140,7 @@ struct FrameData {
   u32 lightCount = 0;
   const UiVertex* ui = nullptr;  // drawn into the presentation target (window resolution)
   u32 uiVertexCount = 0;
+  bool uiOnly = false;           // skip the 3D passes entirely (loading screens, menus, results): only the UI is drawn
 };
 
 struct RenderConfig {
