@@ -5,9 +5,22 @@
 * **モデルはすべて自前（手続き生成）**：人物・武器・戦車・ヘリ・ビル群・看板まで全てコードで生成します。外部のモデルやテクスチャのファイルはありません（同梱は日本語フォントと看板文字のビットマップのみ）。
 * **グラフィックスAPIは Vulkan 1.0 コアのみ**：ベンダー拡張を一切使いません。全 GPU で同じパス・同じシェーダーを実行します。
 * **全ての CPU コアをフル活用**：ワーカースレッドを論理コア数ぶん起動し、Intel / AMD / Qualcomm / MediaTek / Samsung / Google などの big.LITTLE・ハイブリッド（P/E）・64 コア超（プロセッサグループ）を区別なく使い切ります。
-* **決定論的**：シミュレーションは固定ステップ・固定乱数で、どの端末でも**完全に同じ映像**を描画します（CPU テストは結果のチェックサム一致も検証）。
+* **決定論的**：シミュレーションは固定ステップ・固定乱数で、どの端末でも**同じ映像**になるよう設計されています（CPU テストは、シングルとマルチスレッドの結果のチェックサム一致も検証します）。
 
 > English: *Outbreak Bench* is a cinematic 3D benchmark for Android and Windows (x64 / ARM64). A zombie outbreak hits a Japanese metropolis while the JSDF and armed vigilante groups fight back; the scene is rendered with film-style camera work. Everything is generated procedurally, the renderer uses only Vulkan 1.0 core features (no vendor extensions) and the CPU test and the simulation use every logical core.
+
+## スクリーンショット
+
+> 開発環境（GPU のない Linux コンテナ、Mesa lavapipe のソフトウェア Vulkan、Lite プリセット）で撮影した画面です。HUD の「フレームレートが非常に低く…」の警告はソフトウェア描画のためで、実機では表示されません。
+
+| | |
+| --- | --- |
+| ![オープニング](docs/screenshots/film_01_title.jpg) | ![自衛隊 第一阻止線](docs/screenshots/film_02_line.jpg) |
+| ![交差点の俯瞰](docs/screenshots/film_03_overhead.jpg) | ![戦車 主砲斉射](docs/screenshots/film_04_tank.jpg) |
+| ![ヘリコプター上空支援](docs/screenshots/film_05_helicopter.jpg) | ![バレットタイム](docs/screenshots/film_06_bullet_time.jpg) |
+| ![西側防御線 突破される](docs/screenshots/film_07_breach.jpg) | ![炎上する大通り](docs/screenshots/film_08_burning_avenue.jpg) |
+| ![夜明け](docs/screenshots/film_09_dawn.jpg) | ![メニュー](docs/screenshots/ui_menu.png) |
+| ![CPUテスト](docs/screenshots/ui_cpu_test.png) | ![結果画面](docs/screenshots/ui_results.png) |
 
 ---
 
@@ -54,6 +67,8 @@ cmake -S . -B build -G Ninja && cmake --build build
 | グラフィックスのみ | シネマティック描画テスト（約 2 分の映像を、**可能な限り高速に**描画して時間を測る） |
 | CPUのみ | 全コア群衆シミュレーション。シングルコア → マルチコアの順に同一のシナリオを実行 |
 | ストレステスト | 総合テストを連続実行（既定 10 回）して、スコアの安定性（サーマルスロットリング）を測る |
+
+結果画面の右上のボタンで、結果の概要（スコア・端末・SoC・コア構成・GPU・注意事項）をテキストで書き出せます（Windows: クリップボードへコピー / Android: 共有シート / Linux: 標準出力）。詳細な数値は JSON ファイルに保存されます。
 
 操作：マウス / タッチでボタン、キーボード `↑↓`＝テスト選択、`←→`＝プリセット、`Enter`＝開始、`Esc`／戻る＝中断・終了。Windows では `F11` または `Alt+Enter` で全画面（枠なしウィンドウ）切替。
 
@@ -113,16 +128,16 @@ CPU（マルチ / シングル） = round(エージェント更新数/秒 ÷ 100
 
 * スケールは**基準機で校正していない固定定数**です。スコアは**同じバージョン・同じプリセット**どうしでのみ比較してください。
 * `--frames` で途中打ち切りした実行はグラフィックススコアが 0（無効）になり、ソフトウェアレンダラー（CPU 描画）で実行した場合は結果画面と JSON に注意書きが付きます。
-* 結果は JSON で保存されます（Windows: `%LOCALAPPDATA%\OutbreakBench\results\`、Android: `Android/data/com.outbreakbench.app/files/results/`、Linux: `--data` で指定したディレクトリ）。システム情報（OS・端末・SoC・CPU クラスタ構成・GPU・ドライバ）、全統計値、ショット別 FPS、FPS 推移を含みます。
+* 結果は JSON で保存されます（Windows: `%LOCALAPPDATA%\OutbreakBench\results\`、Android: `Android/data/com.outbreakbench.app/files/results/`、Linux: `--data` で指定したディレクトリ）。システム情報（OS・端末・SoC・CPU クラスタ構成・GPU・ドライバ）、全統計値、ショット別 FPS、FPS 推移を含みます。コマンドライン（ヘッドレス）実行では、結果の概要が標準出力にも表示されます。
 
 ---
 
 ## 公平性（SoC・GPU ベンダーによる有利不利をなくすための方針）
 
-* **Vulkan 1.0 コアのみ**＋ `VK_KHR_swapchain` ＋ プラットフォームのサーフェス拡張。ベンダー拡張・ベンダー固有の分岐・ドライバ名による設定切替は一切ありません。
+* **Vulkan 1.0 コアのみ**＋ `VK_KHR_swapchain` ＋ プラットフォームのサーフェス拡張。ベンダー拡張・ベンダー固有の分岐・ドライバ名による設定切替は一切ありません（ドライバ名などの診断情報の取得に `VK_KHR_get_physical_device_properties2` / `VK_KHR_driver_properties`、`--validate` のときだけ `VK_EXT_debug_utils` を任意で使いますが、描画内容には影響しません）。
 * 全 GPU で**同じレンダーパス・同じパイプライン・同じシェーダー**。サンプラー等の設定は固定です（影のリニアフィルタ可否だけは、対応していない GPU のためのフォールバック）。
 * **FPS は画面のリフレッシュレートに縛られません**：フレームは常に最速で描画し、スワップチェーンへの提示は FIFO ＋ノンブロッキング取得（取れないフレームは提示だけを省略）。
-* CPU は**全論理コア**を使用（Windows のプロセッサグループ対応、EcoQoS 無効化、Android の big.LITTLE を区別しない動的分配）。シミュレーションは `-ffp-contract=off`（FMA 融合なし）・自前の多項式三角関数・PCG 乱数で、**x86 と ARM で同一の結果**になります。
+* CPU は**全論理コア**を使用（Windows のプロセッサグループ対応、EcoQoS 無効化、Android の big.LITTLE を区別しない動的分配）。シミュレーションは `-ffp-contract=off`（FMA 融合なし）・自前の多項式三角関数・PCG 乱数で、**x86 と ARM でも同一の結果**になるよう設計しています（ARM 実機では未検証）。
 * ウォームアップ（40 フレーム）後に映像を最初からやり直し、パイプラインキャッシュやシェーダーのコンパイルが計測に混ざらないようにしています。
 
 ---
@@ -173,13 +188,15 @@ android       Gradle プロジェクト（NativeActivity ＋ 薄い Java ラッ�
 
 ## 検証状況と制限
 
-開発環境（Linux コンテナ）で次を確認しています。
+開発環境（GPU のない Linux コンテナ）で次を確認しています。
 
-* Linux ヘッドレス（Mesa lavapipe ソフトウェア Vulkan）で、起動 → メニュー → 全 12 ショットの映像 → CPU テスト（シングル/マルチ・結果一致）→ 結果表示 → JSON 保存までの一連の流れ
+* Linux ヘッドレス（Mesa lavapipe のソフトウェア Vulkan）で、起動 → メニュー → 全 12 ショット（ちょうど 3,060 フレーム）の映像 → CPU テスト（シングル/マルチ・結果一致）→ 結果表示 → JSON 保存までの一連の流れ（総合 / グラフィックスのみ / CPU のみ / ストレステスト、Lite・Standard・Extreme の各プリセット）
+* **Khronos 検証レイヤー（`--validate`）を有効にして映像全体（3,060 フレーム）を描画し、警告・エラーが 0 件**であること（Extreme は短縮実行）
 * プリセット変更（レンダラー再構築）と、メモリ不足時の自動フォールバック
-* Windows x64 / ARM64（MSVC、GitHub Actions）と Android（arm64-v8a / armeabi-v7a / x86_64）のビルド
+* Windows x64 / ARM64（MSVC）と Android APK（arm64-v8a / armeabi-v7a / x86_64）が GitHub Actions でビルドでき、Linux のスモークテスト（60 フレーム描画・CPU テスト・結果 JSON の検証）が通ること
+* 同じ入力から毎回同じシミュレーション結果（チェックサム）になること
 
-**実機での動作確認は行えていません**（Windows / Android 実機のウィンドウ・入力・スワップチェーン・各 GPU ドライバ）。スコアのスケールも未校正です。実機で問題があれば、`--validate` のログや結果 JSON と共にご報告ください。
+**実機での動作確認は行えていません**（Windows / Android 実機のウィンドウ・入力・スワップチェーン・各社 GPU ドライバ・サーマル挙動）。スコアのスケールも基準機で校正していません。実機で問題があれば、`--validate` のログや結果 JSON と共にご報告ください。
 
 ## ライセンス・クレジット
 
