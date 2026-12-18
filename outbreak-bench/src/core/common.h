@@ -62,11 +62,14 @@ using i64 = int64_t;
 enum class LogLevel { Info, Warn, Error };
 
 // Logging goes to stdout/stderr (desktop), logcat (Android) and an in-memory tail used by the UI.
-void logf(LogLevel lvl, const char* fmt, ...)
-#if defined(__GNUC__)
-    __attribute__((format(printf, 2, 3)))
+#if defined(__MINGW32__)
+#define OB_PRINTF_FORMAT(a, b) __attribute__((format(gnu_printf, a, b)))  // with __USE_MINGW_ANSI_STDIO (see CMakeLists.txt)
+#elif defined(__GNUC__)
+#define OB_PRINTF_FORMAT(a, b) __attribute__((format(printf, a, b)))
+#else
+#define OB_PRINTF_FORMAT(a, b)
 #endif
-    ;
+void logf(LogLevel lvl, const char* fmt, ...) OB_PRINTF_FORMAT(2, 3);
 [[noreturn]] void fatal(const char* fmt, ...);
 const std::vector<std::string>& logTail();
 

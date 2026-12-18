@@ -1,4 +1,5 @@
 #include "app/app.h"
+#include "core/fsutil.h"
 
 #include <chrono>
 #include <filesystem>
@@ -56,7 +57,7 @@ bool App::init(const AppOptions& opt, std::string* error) {
   opt_ = opt;
   if (opt_.dataDir.empty()) opt_.dataDir = ".";
   std::error_code ec;
-  fs::create_directories(opt_.dataDir, ec);
+  fs::create_directories(pathFromUtf8(opt_.dataDir), ec);
   jobs().start(opt_.threads);
   OB_LOG("%s %s - %d worker threads", kBenchName, kBenchVersion, jobs().threadCount());
 
@@ -74,7 +75,7 @@ bool App::init(const AppOptions& opt, std::string* error) {
   if (!gfx_.init(gc, error)) return false;
   gfxReady_ = true;
   {  // persistent pipeline cache: shorter start-up from the second run on (it never influences the measured frames)
-    std::ifstream f(opt_.dataDir + "/pipeline_cache.bin", std::ios::binary);
+    std::ifstream f(pathFromUtf8(opt_.dataDir + "/pipeline_cache.bin"), std::ios::binary);
     if (f) {
       std::vector<char> blob((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
       if (!blob.empty()) gfx_.loadPipelineCache(blob.data(), blob.size());
@@ -96,7 +97,7 @@ void App::shutdown() {
     if (pipelineCacheDirty_) {
       std::vector<u8> blob = gfx_.pipelineCacheData();
       if (!blob.empty()) {
-        std::ofstream f(opt_.dataDir + "/pipeline_cache.bin", std::ios::binary | std::ios::trunc);
+        std::ofstream f(pathFromUtf8(opt_.dataDir + "/pipeline_cache.bin"), std::ios::binary | std::ios::trunc);
         if (f) f.write((const char*)blob.data(), (std::streamsize)blob.size());
       }
     }
@@ -176,7 +177,7 @@ bool App::back() {
 // ---------------------------------------------------------------------------------------------------------------------
 // settings
 void App::loadSettings() {
-  std::ifstream f(opt_.dataDir + "/settings.ini");
+  std::ifstream f(pathFromUtf8(opt_.dataDir + "/settings.ini"));
   std::string line;
   while (std::getline(f, line)) {
     const size_t eq = line.find('=');
@@ -195,7 +196,7 @@ void App::loadSettings() {
 }
 
 void App::saveSettings() const {
-  std::ofstream f(opt_.dataDir + "/settings.ini", std::ios::trunc);
+  std::ofstream f(pathFromUtf8(opt_.dataDir + "/settings.ini"), std::ios::trunc);
   if (!f) return;
   f << "preset=" << preset(presetSel_).key << "\n";
   f << "mode=" << modeKey(modeSel_) << "\n";
@@ -385,9 +386,9 @@ void App::fillEnv(BenchResult* r) const {
 
 void App::writeResult(const BenchResult& r, const char* suffix) {
   std::error_code ec;
-  fs::create_directories(resultsDir(), ec);
+  fs::create_directories(pathFromUtf8(resultsDir()), ec);
   std::string name = resultsDir() + "/outbreak_" + r.env.presetKey + "_" + timestampForFile() + suffix + ".json";
-  std::ofstream f(name, std::ios::trunc | std::ios::binary);
+  std::ofstream f(pathFromUtf8(name), std::ios::trunc | std::ios::binary);
   if (f) {
     const std::string json = toJson(r);
     f.write(json.data(), (std::streamsize)json.size());
@@ -484,7 +485,7 @@ void App::submitUiOnly(float, float) {
 void App::takeShot(const std::string& name) {
   if (opt_.screenshotDir.empty()) return;
   std::error_code ec;
-  fs::create_directories(opt_.screenshotDir, ec);
+  fs::create_directories(pathFromUtf8(opt_.screenshotDir), ec);
   renderer_.requestScreenshot(opt_.screenshotDir + "/" + name + ".png", !haveWindow_);
 }
 
@@ -528,7 +529,7 @@ void App::frameBoot() {
     if (pipelineCacheDirty_) {
       std::vector<u8> blob = gfx_.pipelineCacheData();
       if (!blob.empty()) {
-        std::ofstream f(opt_.dataDir + "/pipeline_cache.bin", std::ios::binary | std::ios::trunc);
+        std::ofstream f(pathFromUtf8(opt_.dataDir + "/pipeline_cache.bin"), std::ios::binary | std::ios::trunc);
         if (f) f.write((const char*)blob.data(), (std::streamsize)blob.size());
         pipelineCacheDirty_ = false;
       }

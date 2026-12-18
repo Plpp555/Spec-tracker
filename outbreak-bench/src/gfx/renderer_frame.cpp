@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "core/fsutil.h"
 #include "gfx/renderer.h"
 #include "gfx/renderer_impl.h"
 
@@ -44,13 +45,13 @@ void buildCascades(Impl& I, const RenderConfig& cfg, const FrameData& f, float a
   const float halfW = halfH * aspect;
   const float e2 = halfW * halfW + halfH * halfH;
   const float near0 = maxf(f.cam.nearZ, 1.0f);
-  const float far = cfg.shadowFar;
+  const float farZ = cfg.shadowFar;
   float splits[kShadowCascades + 1];
   splits[0] = near0;
   for (u32 i = 1; i <= kShadowCascades; i++) {
     float u = (float)i / (float)kShadowCascades;
-    float lg = near0 * std::pow(far / near0, u);
-    float un = near0 + (far - near0) * u;
+    float lg = near0 * std::pow(farZ / near0, u);
+    float un = near0 + (farZ - near0) * u;
     splits[i] = lerpf(un, lg, 0.78f);
   }
   Vec3 fwd = normalize(f.cam.forward);
@@ -296,7 +297,11 @@ void Renderer::requestScreenshot(const std::string& path, bool presentTarget) {
 }
 
 bool writePng(const char* path, const u8* pixels, u32 w, u32 h, u32 channels) {
+#if defined(OB_WINDOWS)
+  FILE* fp = _wfopen(pathFromUtf8(path).c_str(), L"wb");
+#else
   FILE* fp = std::fopen(path, "wb");
+#endif
   if (!fp) return false;
   static u32 crcTable[256];
   static bool init = false;

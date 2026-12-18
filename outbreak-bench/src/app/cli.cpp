@@ -16,7 +16,8 @@ const char* commandLineHelp() {
          "  --data DIR                       directory for settings and results\n"
          "  --validate                       enable the Vulkan validation layers\n"
          "  --headless                       render offscreen without a window\n"
-         "  --size WxH                       offscreen presentation size (default 1280x720)\n"
+         "  --size WxH                       window client size (Windows) / offscreen size (headless), default 1280x720\n"
+         "  --fullscreen                     Windows: start in borderless fullscreen (F11 toggles)\n"
          "  --frames N                       testing: stop the film after N frames (no graphics score)\n"
          "  --shots DIR                      testing: write screenshots (headless: including the UI)\n"
          "  --shot-times t1,t2,...           testing: film times (seconds) of the screenshots\n"
@@ -85,6 +86,8 @@ bool parseCommandLine(const std::vector<std::string>& args, AppOptions* opt, std
       opt->validation = true;
     } else if (a == "--headless") {
       opt->headless = true;
+    } else if (a == "--fullscreen") {
+      opt->fullscreen = true;
     } else if (a == "--size") {
       if (!next(&v)) return false;
       unsigned w = 0, h = 0;

@@ -38,7 +38,7 @@ std::string trim(const std::string& s) {
   return s.substr(a, b - a);
 }
 
-std::string readFirstLine(const char* path) {
+[[maybe_unused]] std::string readFirstLine(const char* path) {
   FILE* f = fopen(path, "rb");
   if (!f) return std::string();
   char buf[512];

@@ -38,6 +38,7 @@ struct AppOptions {
   std::vector<float> shotTimes;       // film seconds
   u32 offscreenW = 1280, offscreenH = 720;
   bool keepMenuBackdrop = true;
+  bool fullscreen = false;            // Windows: start in borderless fullscreen
 };
 
 enum class PointerPhase { Down, Move, Up, Cancel };
