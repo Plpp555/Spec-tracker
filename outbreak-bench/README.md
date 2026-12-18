@@ -16,11 +16,12 @@
 | | |
 | --- | --- |
 | ![オープニング](docs/screenshots/film_01_title.jpg) | ![自衛隊 第一阻止線](docs/screenshots/film_02_line.jpg) |
-| ![交差点の俯瞰](docs/screenshots/film_03_overhead.jpg) | ![戦車 主砲斉射](docs/screenshots/film_04_tank.jpg) |
-| ![ヘリコプター上空支援](docs/screenshots/film_05_helicopter.jpg) | ![バレットタイム](docs/screenshots/film_06_bullet_time.jpg) |
-| ![西側防御線 突破される](docs/screenshots/film_07_breach.jpg) | ![炎上する大通り](docs/screenshots/film_08_burning_avenue.jpg) |
-| ![夜明け](docs/screenshots/film_09_dawn.jpg) | ![メニュー](docs/screenshots/ui_menu.png) |
-| ![CPUテスト](docs/screenshots/ui_cpu_test.png) | ![結果画面](docs/screenshots/ui_results.png) |
+| ![クレーン：押し寄せる感染者](docs/screenshots/film_03_crane.jpg) | ![戦車 主砲斉射](docs/screenshots/film_04_tank.jpg) |
+| ![中央交差点の俯瞰](docs/screenshots/film_05_overhead.jpg) | ![ヘリコプター上空支援](docs/screenshots/film_06_helicopter.jpg) |
+| ![バレットタイム](docs/screenshots/film_07_bullet_time.jpg) | ![西側防御線 突破される](docs/screenshots/film_08_breach.jpg) |
+| ![炎上する大通り](docs/screenshots/film_09_burning_avenue.jpg) | ![夜明け](docs/screenshots/film_10_dawn.jpg) |
+| ![メニュー](docs/screenshots/ui_menu.png) | ![CPUテスト](docs/screenshots/ui_cpu_test.png) |
+| ![結果画面](docs/screenshots/ui_results.png) | |
 
 ---
 
