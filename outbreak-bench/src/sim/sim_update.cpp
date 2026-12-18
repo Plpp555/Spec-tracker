@@ -1,6 +1,5 @@
 // Outbreak Bench - simulation update: crowd AI (parallel), defenders (parallel), ordered combat resolution, scripted events.
 #include "sim/sim.h"
-#include <cstdlib>
 
 namespace ob {
 
@@ -983,8 +982,7 @@ void Sim::updateVehicles() {
     heli_.lightTarget = Vec3(9.f * fsin(t * 0.31f), 0.f, -42.f + 20.f * fsin(t * 0.17f + 1.f));
     {
       // the search light picks out the hero zombie while it charges, leaps and dies
-      static const bool noTrack = getenv("OB_NOTRACK") != nullptr;
-      const bool track = !noTrack && heroPhase_ >= 1 && heroPhase_ <= 3 && heroZombie_ >= 0;
+      const bool track = heroPhase_ >= 1 && heroPhase_ <= 3 && heroZombie_ >= 0;
       heliHeroW_ = stepToward(heliHeroW_, track ? 1.f : 0.f, 0.8f * dt);
       if (heliHeroW_ > 0.f) {
         const Agent& hz = ag_[(size_t)heroZombie_];
