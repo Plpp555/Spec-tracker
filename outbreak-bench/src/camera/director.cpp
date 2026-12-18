@@ -139,7 +139,6 @@ void Director::reset() {
   t_ = 0.f;
   lastShot_ = -1;
   firedTank_ = startedHero_ = breached_ = false;
-  bridgeShooter_ = -2;
   lastTimeScale_ = 1.f;
   f_ = DirectorFrame();
 }
@@ -275,7 +274,6 @@ void Director::compose(const Sim& sim) {
   environment(sim);
 
   Rig r;
-  const std::vector<Agent>& ag = sim.agents();
   const Vec3 S = sim.agentPos(sim.heroSoldier());
   switch (shot) {
     case 0: {  // aerial establishing shot at dusk
@@ -361,21 +359,38 @@ void Director::compose(const Sim& sim) {
       r.shake = 0.5f;
       break;
     }
-    case 8: {  // bullet time: orbit around the leaping zombie and the rifleman
+    case 8: {  // bullet time: the hero zombie charges down the lane, leaps over the pile and takes a head shot
+      // camera on a high dolly behind the rifleman's left shoulder; it looks over the heads of the horde pressing on the sandbags
+      struct Key {
+        float t;
+        Vec3 pos;
+        float focal;
+      };
+      static const Key K[] = {
+          {61.0f, Vec3(-2.0f, 3.3f, 33.2f), 38.f}, {65.9f, Vec3(0.0f, 2.75f, 31.0f), 46.f}, {68.6f, Vec3(0.4f, 2.5f, 30.3f), 50.f},
+          {71.5f, Vec3(-0.7f, 2.9f, 31.2f), 38.f}, {75.0f, Vec3(-3.0f, 3.7f, 33.8f), 30.f},
+      };
+      const int nK = (int)(sizeof(K) / sizeof(K[0]));
+      int seg = 0;
+      while (seg < nK - 2 && t >= K[seg + 1].t) seg++;
+      float su = saturate((t - K[seg].t) / (K[seg + 1].t - K[seg].t));
+      su = su * su * (3.f - 2.f * su);
+      const Key& k0 = K[std::max(seg - 1, 0)];
+      const Key& k1 = K[seg];
+      const Key& k2 = K[seg + 1];
+      const Key& k3 = K[std::min(seg + 2, nK - 1)];
+      auto cr = [&](float a, float b, float c, float d) {
+        return 0.5f * ((2.f * b) + (-a + c) * su + (2.f * a - 5.f * b + 4.f * c - d) * su * su + (-a + 3.f * b - 3.f * c + d) * su * su * su);
+      };
+      r.pos = Vec3(cr(k0.pos.x, k1.pos.x, k2.pos.x, k3.pos.x), cr(k0.pos.y, k1.pos.y, k2.pos.y, k3.pos.y), cr(k0.pos.z, k1.pos.z, k2.pos.z, k3.pos.z));
+      r.focal = lerpf(k1.focal, k2.focal, su);
       Vec3 Z = sim.agentPos(sim.heroZombie());
-      Vec3 hs = S + Vec3(0.f, 1.15f, 0.f);
-      Vec3 hz = Z + Vec3(0.f, 1.2f, 0.f);
-      float dist = length(Vec3(Z.x - S.x, 0.f, Z.z - S.z));
-      float w = ease(1.f - saturate((dist - 1.0f) / 9.f));  // 0 while the zombie is far, 1 when it reaches the rifleman
-      Vec3 anchor = lerp(hs, (hs + hz) * 0.5f, w);
-      float phi = lerpf(-0.75f, 1.55f, easeInOut(u));
-      float rad = lerpf(1.7f, 3.3f, w);
-      r.pos = anchor + Vec3(fsin(phi) * rad, lerpf(0.05f, 0.35f, w), fcos(phi) * rad);
-      r.target = lerp(hz + Vec3(0.f, 0.2f, 0.f), anchor, w * 0.85f);
-      r.focal = lerpf(55.f, 40.f, w);
-      r.focus = length(r.target - r.pos);
-      r.dof = 22.f;
-      r.shake = 0.1f;
+      Vec3 look = Z + Vec3(0.f, sim.heroPhase() >= 3 ? 0.7f : 1.1f, 0.f);
+      if (sim.heroPhase() >= 3) look = lerp(look, S + Vec3(0.2f, 0.9f, -2.2f), ease((sim.heroPhaseTime() - 0.3f) / 2.2f) * 0.75f);
+      r.target = look;
+      r.focus = length(look - r.pos);
+      r.dof = 6.f;
+      r.shake = 0.15f;
       break;
     }
     case 9: {  // the western barricade is breached
@@ -388,13 +403,14 @@ void Director::compose(const Sim& sim) {
       r.shake = 0.5f;
       break;
     }
-    case 10: {  // burning avenue seen past the armoured personnel carrier
-      r.pos = Vec3(-13.3f, 1.2f + 0.15f * u, 37.5f - 4.5f * u);
-      r.target = Vec3(-3.f - 2.f * u, 2.0f, -2.f - 4.f * u);
-      r.focal = lerpf(35.f, 48.f, u);
-      r.focus = lerpf(9.f, 55.f, easeInOut(saturate((u - 0.2f) / 0.6f)));
-      r.dof = 12.f;
-      r.shake = 0.25f;
+    case 10: {  // dolly through the gap between the tank and the armoured carrier: soldiers advance towards the burning avenue
+      float e = easeInOut(u);
+      r.pos = Vec3(-9.0f + 0.1f * u, lerpf(1.9f, 2.0f, u), lerpf(39.5f, 34.0f, e));
+      r.target = Vec3(-6.0f - 2.0f * u, 1.8f, -10.f);
+      r.focal = lerpf(28.f, 33.f, e);
+      r.focus = lerpf(9.f, 48.f, easeInOut(saturate((u - 0.35f) / 0.5f)));
+      r.dof = 6.f;
+      r.shake = 0.3f;
       break;
     }
     default: {  // dawn: pull back and rise over the battlefield

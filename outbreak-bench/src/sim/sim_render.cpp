@@ -176,7 +176,11 @@ void Sim::buildRenderLists(const RenderParams& rp, RenderLists* out) {
         DrawInstance& di = out->inst[k];
         AnimParams p;
         agentAnim(a, &p);
-        if (a.state == AS_LAUNCHED && (a.flags & AF_HERO)) p.gait = G_ATTACK;
+        if (a.state == AS_LAUNCHED && (a.flags & AF_HERO)) {  // the pounce: straight body, arms reaching for the rifleman
+          p.gait = G_ZRUN;
+          p.lean = 0.05f;
+          p.armsUp = 1.f;
+        }
         evaluatePose(p, &out->bones[1u + (size_t)k * B_COUNT]);
         Mat34 m = agentMatrix(a);
         u32 flags = wetFlag;
@@ -344,7 +348,7 @@ void Sim::buildRenderLists(const RenderParams& rp, RenderLists* out) {
       Vec3 apex = heli_.lightPos;
       Vec3 tgt = heli_.lightTarget;
       float dist = length(tgt - apex);
-      if (out->cones.size() < rp.maxCones) out->cones.push_back(makeCone(apex, tgt, 0.075f, 1.12f, Vec3(1.0f, 0.95f, 0.82f), 0.45f * beamI));
+      if (out->cones.size() < rp.maxCones) out->cones.push_back(makeCone(apex, tgt, 0.075f, 1.12f, Vec3(1.0f, 0.95f, 0.82f), 0.45f * beamI * (1.f - 0.9f * heliHeroW_)));
       L.push_back(makeSpot(apex, normalize(tgt - apex), 150.f, Vec3(1.0f, 0.95f, 0.85f) * (1.5f * (dist * dist + 1.f) / 0.7f) * beamI, 3.0f, 7.5f));
     }
     for (int i = 0; i < 2; i++) {

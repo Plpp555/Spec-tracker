@@ -247,7 +247,7 @@ class Sim {
   std::vector<GunPost> posts_;
   int heroSoldier_ = 0, heroVig_ = 0, heroZombie_ = -1;
   int heroPhase_ = 0;
-  float heroT_ = 0.f, heroLeapT_ = 0.f;
+  float heroT_ = 0.f, heroLeapT_ = 0.f, heliHeroW_ = 0.f;
   Vec3 heroLeapFrom_, heroLeapTo_;
   u32 aliveZ_ = 0;
 

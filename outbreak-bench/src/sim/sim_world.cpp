@@ -250,13 +250,15 @@ int Sim::findTarget(float x, float z, float yaw, float maxR, float arc, u32 salt
   const bool useArc = arc < 3.0f;
   const float cosArc = fcos(arc);
   const float maxR2 = maxR * maxR;
+  // the hero zombie of the scripted sequence is not shot at by anybody else (the rifleman takes the shot on cue)
+  const u32 skip = (heroPhase_ == 1 || heroPhase_ == 2) && heroZombie_ >= 0 ? (u32)heroZombie_ : 0xffffffffu;
   auto visit = [&](int ix, int iz) {
     if (ix < 0 || iz < 0 || ix >= N || iz >= N) return;
     size_t c = (size_t)iz * (size_t)N + (size_t)ix;
     for (u32 k = hashStart_[c]; k < hashStart_[c + 1]; k++) {
       float dx = hashX_[k] - x, dz = hashZ_[k] - z;
       float d2 = dx * dx + dz * dz;
-      if (d2 > maxR2 || d2 < 1.f) continue;
+      if (d2 > maxR2 || d2 < 1.f || hashList_[k] == skip) continue;
       float d = fsqrt(d2);
       if (useArc && (dx * fx + dz * fz) < cosArc * d) continue;
       float score = d + 3.5f * rnd(salt, hashList_[k]);
@@ -291,7 +293,7 @@ Vec3 Sim::nearestZombie(Vec3 from, float minDist, float maxDist, u32 salt) const
   for (u32 k = 0; k < 48; k++) {
     u32 slot = zFirst_ + (hashCombine(salt, k) % zSlots_);
     const Agent& a = ag_[slot];
-    if (a.state != AS_MOVE && a.state != AS_ATTACK) continue;
+    if ((a.state != AS_MOVE && a.state != AS_ATTACK) || (a.flags & AF_HERO)) continue;
     float dx = a.x - from.x, dz = a.z - from.z;
     float d = fsqrt(dx * dx + dz * dz);
     if (d >= minDist && d <= maxDist) return Vec3(a.x, 0.f, a.z);
@@ -773,6 +775,7 @@ void Sim::init(const CityData* city, const ModelLibrary* lib, const SimConfig& c
   flash_ = 0.f;
   heroPhase_ = 0;
   heroT_ = 0.f;
+  heliHeroW_ = 0.f;
   breached = false;
   spawnGate_ = 0;
   spawnAcc_ = 0.f;

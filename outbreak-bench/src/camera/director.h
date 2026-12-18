@@ -68,7 +68,6 @@ class Director {
   int lastShot_ = -1;
   bool firedTank_ = false, startedHero_ = false, breached_ = false;
   float lastTimeScale_ = 1.f;
-  int bridgeShooter_ = -2;
   DirectorFrame f_;
 };
 

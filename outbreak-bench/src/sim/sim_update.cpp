@@ -1,5 +1,6 @@
 // Outbreak Bench - simulation update: crowd AI (parallel), defenders (parallel), ordered combat resolution, scripted events.
 #include "sim/sim.h"
+#include <cstdlib>
 
 namespace ob {
 
@@ -75,6 +76,10 @@ void Sim::updateZombies() {
   const int N = hashN_;
   const float g0 = city_->g0, cell = city_->cell;
   const int flowSet = flowSet_;
+  // while the hero zombie charges the line it shoulders the crowd aside (keeps him visible for the camera)
+  const bool heroRun = heroPhase_ == 1 && heroZombie_ >= 0;
+  const float heroX = heroRun ? ag_[(size_t)heroZombie_].x : 0.f;
+  const float heroZ = heroRun ? ag_[(size_t)heroZombie_].z : 0.f;
   jobs().parallelFor(zSlots_, 48, [&](u32 b, u32 e, u32) {
     for (u32 k = b; k < e; k++) {
       const u32 i = zFirst_ + k;
@@ -184,6 +189,13 @@ void Sim::updateZombies() {
                 }
               }
           }
+          if (heroRun) {
+            float hdx = a.x - heroX, hdz = a.z - heroZ;
+            if (hdz > -1.0f && hdz < 2.6f && absf(hdx) < 1.6f) {
+              float side = absf(hdx) > 0.04f ? (hdx > 0.f ? 1.f : -1.f) : ((a.seed & 1u) ? 1.f : -1.f);
+              sx += side * (1.f - absf(hdx) * (1.f / 1.6f)) * 3.2f;
+            }
+          }
           float kv = std::min(1.f, dt * 4.f);
           float ax = wx * spd + sx * 2.6f, az = wz * spd + sz * 2.6f;
           a.vx += (ax - a.vx) * kv;
@@ -261,7 +273,7 @@ void Sim::updateZombies() {
           a.y += a.vy * dt;
           a.bodyPitch += a.spin * dt;
           if (a.flags & AF_HERO) {  // the scripted leap: no tumbling
-            a.bodyPitch = 0.6f;
+            a.bodyPitch = 0.62f + 0.12f * fsin(std::min(a.t, 1.2f) * 2.6f);
             if (a.y <= a.groundY && a.vy < 0.f) {
               a.y = a.groundY;
               a.state = AS_MOVE;
@@ -830,6 +842,8 @@ void Sim::startHeroRun() {
   heroPhase_ = 1;
   heroT_ = 0.f;
   heroLeapT_ = 0.f;
+  for (TankPlan& tp : tankPlan_)  // cancel main gun volleys that have not been fired yet
+    if (!tp.fired) tp.has = false;
 }
 
 void Sim::updateHero() {
@@ -909,7 +923,7 @@ void Sim::scriptTick() {
     // periodic main gun volleys (the director may overrule them for particular shots)
     for (int i = 0; i < 2; i++) {
       TankPlan& tp = tankPlan_[i];
-      if (!tp.has) {
+      if (!tp.has && !(heroPhase_ >= 1 && heroPhase_ <= 3)) {  // no volleys (blast smoke, flashes) while the hero sequence is filmed
         float due = 5.5f + 3.9f * (float)i + (float)nextVolley_ * 0.f;
         if (scriptTime_ > due && rnd(cfg_.seed, tick_ * 2u + (u32)i) < dt_ * 0.14f) {
           Vec3 tgt = nearestZombie(veh_[(size_t)tankIdx_[i]].pos, 38.f, 95.f, hashCombine(tick_, (u32)i + 41u));
@@ -967,6 +981,17 @@ void Sim::updateVehicles() {
     // the helicopter patrols along the avenue (always above the street so that the street stays in view), nose on the target
     heli_.pos = Vec3(3.f + 7.f * fsin(0.087f * t + 1.9f), 68.f + 4.f * fsin(t * 0.7f), -22.f + 50.f * fsin(0.13f * t + 0.8f));
     heli_.lightTarget = Vec3(9.f * fsin(t * 0.31f), 0.f, -42.f + 20.f * fsin(t * 0.17f + 1.f));
+    {
+      // the search light picks out the hero zombie while it charges, leaps and dies
+      static const bool noTrack = getenv("OB_NOTRACK") != nullptr;
+      const bool track = !noTrack && heroPhase_ >= 1 && heroPhase_ <= 3 && heroZombie_ >= 0;
+      heliHeroW_ = stepToward(heliHeroW_, track ? 1.f : 0.f, 0.8f * dt);
+      if (heliHeroW_ > 0.f) {
+        const Agent& hz = ag_[(size_t)heroZombie_];
+        float w = heliHeroW_ * heliHeroW_ * (3.f - 2.f * heliHeroW_);
+        heli_.lightTarget = lerp(heli_.lightTarget, Vec3(hz.x, 0.f, hz.z), w);
+      }
+    }
     heli_.yaw = fatan2(heli_.lightTarget.x - heli_.pos.x, heli_.lightTarget.z - heli_.pos.z);
     heli_.roll = 0.07f * fsin(t * 0.4f);
     heli_.pitch = 0.08f;

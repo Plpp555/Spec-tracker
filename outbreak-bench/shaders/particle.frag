@@ -13,7 +13,11 @@ void main() {
   vec4 t = texture(uParticles, vUV);
   float a = t.a * vColor.a;
   // fade when very close to the camera (no soft particles available inside the opaque pass)
+#ifdef ADDITIVE
+  a *= smoothstep(0.8, 3.2, vDepth);  // muzzle flashes right next to the lens must not white out the frame
+#else
   a *= smoothstep(0.3, 1.5, vDepth);
+#endif
 #ifdef ADDITIVE
   vec3 col = vColor.rgb * t.rgb * a * 4.0;
   float dist = length(vWorld - F.camPos.xyz);

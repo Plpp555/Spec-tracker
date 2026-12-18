@@ -99,11 +99,11 @@ void Sim::fxMuzzle(Vec3 pos, Vec3 dir, u8 weapon, u32 seed) {
   const float fs = cfg_.fxScale;
   float size = 0.6f;
   switch (weapon) {
-    case W_RIFLE: size = 0.55f; break;
-    case W_LMG: size = 0.8f; break;
-    case W_SHOTGUN: size = 1.0f; break;
-    case W_HUNTING: size = 0.8f; break;
-    case W_PISTOL: size = 0.35f; break;
+    case W_RIFLE: size = 0.34f; break;
+    case W_LMG: size = 0.5f; break;
+    case W_SHOTGUN: size = 0.62f; break;
+    case W_HUNTING: size = 0.5f; break;
+    case W_PISTOL: size = 0.22f; break;
     default: size = 4.5f; break;  // tank main gun
   }
   const bool big = weapon == 255;
@@ -111,7 +111,7 @@ void Sim::fxMuzzle(Vec3 pos, Vec3 dir, u8 weapon, u32 seed) {
                   col(1.f, 0.5f, 0.2f, 0.f), 0.f, 0.f, 1);
   f.rot = rnd(seed, 1) * kTwoPi;
   emit(f);
-  Particle g = mk(PK_GLOW, (u16)SPR_GLOW, pos + dir * 0.1f, Vec3(0, 0, 0), big ? 0.18f : 0.05f, size * 1.7f, size * 2.2f, col(1.f, 0.65f, 0.3f, 0.45f),
+  Particle g = mk(PK_GLOW, (u16)SPR_GLOW, pos + dir * 0.1f, Vec3(0, 0, 0), big ? 0.18f : 0.05f, size * 1.5f, size * 1.9f, col(1.f, 0.65f, 0.3f, 0.45f),
                   col(1.f, 0.4f, 0.1f, 0.f), 0.f, 0.f, 1);
   emit(g);
   int ns = big ? 24 : 2;
