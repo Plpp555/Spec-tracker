@@ -14,7 +14,6 @@ OB_FORCEINLINE float easeInOut(float u) {
   u = saturate(u);
   return u < 0.5f ? 4.f * u * u * u : 1.f - 4.f * (1.f - u) * (1.f - u) * (1.f - u);
 }
-OB_FORCEINLINE float easeOut(float u) { u = saturate(u); return 1.f - (1.f - u) * (1.f - u); }
 
 float noise1(float x, u32 seed) {
   float i = std::floor(x);

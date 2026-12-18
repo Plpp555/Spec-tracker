@@ -16,7 +16,6 @@ namespace fs = std::filesystem;
 
 namespace {
 constexpr u32 kCitySeed = 12345;
-constexpr int kBootStages = 6;
 
 const char* modeKey(TestMode m) {
   switch (m) {

@@ -11,7 +11,6 @@ namespace {
 
 // ---- palette -----------------------------------------------------------------------------------------------------
 constexpr u32 C_PANEL = rgba8(12, 16, 22, 218);
-constexpr u32 C_PANEL2 = rgba8(22, 28, 36, 235);
 constexpr u32 C_LINE = rgba8(255, 255, 255, 36);
 constexpr u32 C_TEXT = rgba8(238, 241, 245);
 constexpr u32 C_DIM = rgba8(150, 162, 176);

@@ -1,0 +1,99 @@
+name: Outbreak Bench
+
+on:
+  push:
+    paths:
+      - 'outbreak-bench/**'
+      - '.github/workflows/outbreak-bench.yml'
+  pull_request:
+    paths:
+      - 'outbreak-bench/**'
+      - '.github/workflows/outbreak-bench.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: outbreak-bench
+
+jobs:
+  # ---------------------------------------------------------------------------------------------------------------------
+  windows:
+    name: Windows ${{ matrix.arch }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, ARM64]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -A ${{ matrix.arch }}
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OutbreakBench-windows-${{ matrix.arch }}
+          path: outbreak-bench/build/Release/OutbreakBench.exe
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------------------------------------------------
+  android:
+    name: Android APK (arm64-v8a, armeabi-v7a, x86_64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android SDK components
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+      - name: Build
+        working-directory: outbreak-bench/android
+        run: ./gradlew --no-daemon assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OutbreakBench-android
+          path: outbreak-bench/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------------------------------------------------
+  # Runs the complete benchmark flow headless on a software Vulkan driver (lavapipe): boot, a few film frames, the CPU test
+  # (single + multi core, determinism check), result file.
+  linux-smoke:
+    name: Linux smoke test (lavapipe)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Packages
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake ninja-build g++ mesa-vulkan-drivers libvulkan1
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+      - name: Run
+        run: |
+          export VK_ICD_FILENAMES="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)"
+          ./build/outbreakbench_cli --auto --mode full --preset lite --frames 60 --exit \
+            --data out --shots out/shots --shot-times 1.5 --size 1280x720
+      - name: Check the result
+        run: |
+          python3 - <<'PY'
+          import glob, json
+          files = glob.glob('out/results/*.json')
+          assert len(files) == 1, files
+          r = json.load(open(files[0]))
+          assert r['graphics']['frames'] == 60, r['graphics']['frames']
+          assert r['cpu']['valid'] and r['cpu']['deterministic'], r['cpu']
+          assert r['scores']['cpuMultiCore'] > 0 and r['scores']['cpuSingleCore'] > 0
+          print('ok', r['scores'])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: linux-smoke-output
+          path: |
+            outbreak-bench/out/results
+            outbreak-bench/out/shots

@@ -9,7 +9,6 @@ namespace {
 constexpr float kInf = 1e30f;
 constexpr float kLineZ = 25.0f;       // JSDF barricade (centre of a 2 m path cell)
 constexpr float kEastX = 41.0f;       // vigilante barricades
-constexpr float kFineCell = 0.5f;
 
 inline float rnd(u32 a, u32 b) { return hashf2(a, b); }
 }  // namespace

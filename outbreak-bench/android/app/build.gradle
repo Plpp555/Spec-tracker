@@ -1,0 +1,73 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.outbreakbench.app'
+    compileSdk 35
+    ndkVersion '27.2.12479018'
+
+    defaultConfig {
+        applicationId 'com.outbreakbench.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+
+        ndk {
+            // every Android CPU family: Arm (Qualcomm, MediaTek, Samsung, Google, ...) and x86_64 (Intel, emulators, Chromebooks)
+            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+        }
+        externalNativeBuild {
+            cmake {
+                arguments '-DANDROID_STL=c++_static', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path file('../../CMakeLists.txt')
+            version '3.22.1'
+        }
+    }
+
+    signingConfigs {
+        // The benchmark is distributed as a side-loadable APK: it is signed with the debug key unless a release key is given
+        // with -Pobkeystore=... -Pobstorepass=... -Pobkeyalias=... -Pobkeypass=...
+        if (project.hasProperty('obkeystore')) {
+            release {
+                storeFile file(project.property('obkeystore'))
+                storePassword project.property('obstorepass')
+                keyAlias project.property('obkeyalias')
+                keyPassword project.property('obkeypass')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig project.hasProperty('obkeystore') ? signingConfigs.release : signingConfigs.debug
+        }
+        debug {
+            debuggable true
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
