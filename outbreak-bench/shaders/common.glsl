@@ -229,7 +229,13 @@ vec3 dynamicLightsSimple(vec3 P, float viewDepth, vec2 fragCoord) {
     vec3 toL = A.xyz - P;
     float d2 = dot(toL, toL);
     if (d2 >= A.w * A.w) continue;
-    acc += B.rgb * lightAtten(d2, A.w) * 0.25;
+    float att = lightAtten(d2, A.w);
+    if (B.w < 1.5) {  // spot light: apply the cone
+      vec4 C = gLights[li * 3u + 2u];
+      vec3 L = toL * inversesqrt(max(d2, 1e-6));
+      att *= smoothstep(C.w, B.w, dot(-L, C.xyz));
+    }
+    acc += B.rgb * att * 0.25;
   }
   return acc;
 }

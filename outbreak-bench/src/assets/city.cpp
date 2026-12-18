@@ -652,8 +652,14 @@ void buildCity(CityData* out, u32 seed) {
         streetLamp(W, rx.pos + (float)s * (edge + 0.8f), z, -(float)s, 0.f, rx.main);
       }
       if (!rx.main && rng.chance(0.55f)) utilityPole(W, rx.pos - (edge + 1.0f), z + 5.f, false);
-      if (rx.main)
-        for (int s = -1; s <= 1; s += 2) treeAt(W, rx.pos + (float)s * (edge + 2.2f), z + 14.f, rng.range(8.f, 11.f), rng);
+      if (rx.main) {
+        // trees are shifted along the street: never plant one inside a cross street / intersection
+        bool treeInRoad = false;
+        for (const RoadLine& rz : R.zs)
+          if (std::abs(z + 14.f - rz.pos) < rz.carriage * 0.5f + 5.f) treeInRoad = true;
+        if (!treeInRoad)
+          for (int s = -1; s <= 1; s += 2) treeAt(W, rx.pos + (float)s * (edge + 2.2f), z + 14.f, rng.range(8.f, 11.f), rng);
+      }
     }
   }
   for (const RoadLine& rz : R.zs) {
@@ -668,8 +674,13 @@ void buildCity(CityData* out, u32 seed) {
         streetLamp(W, x, rz.pos + (float)s * (edge + 0.8f), 0.f, -(float)s, rz.main);
       }
       if (!rz.main && rng.chance(0.55f)) utilityPole(W, x + 5.f, rz.pos - (edge + 1.0f), true);
-      if (rz.main)
-        for (int s = -1; s <= 1; s += 2) treeAt(W, x + 14.f, rz.pos + (float)s * (edge + 2.2f), rng.range(8.f, 11.f), rng);
+      if (rz.main) {
+        bool treeInRoad = false;
+        for (const RoadLine& rx : R.xs)
+          if (std::abs(x + 14.f - rx.pos) < rx.carriage * 0.5f + 5.f) treeInRoad = true;
+        if (!treeInRoad)
+          for (int s = -1; s <= 1; s += 2) treeAt(W, x + 14.f, rz.pos + (float)s * (edge + 2.2f), rng.range(8.f, 11.f), rng);
+      }
     }
   }
   // wires between utility poles along side streets

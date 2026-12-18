@@ -58,7 +58,7 @@ void facade(vec2 uv, uint style, float seed, vec3 wallCol, inout vec3 albedo, in
   vec3 lc = h2 < 0.55 ? warm : (h2 < 0.9 ? cool : tv);
   float flick = h2 > 0.9 ? 0.75 + 0.25 * sin(F.camPos.w * (3.0 + h * 5.0) + h * 40.0) : 1.0;
   float vy = (f.y - win.y) / max(win.w - win.y, 0.01);
-  vec3 interior = lc * (1.2 + 1.6 * h) * flick * (0.75 + 0.5 * vy);
+  vec3 interior = lc * (0.55 + 0.95 * h) * flick * (0.75 + 0.5 * vy);
   // curtains / blinds
   float curtain = step(0.72, hash12(cell + vec2(3.3, seed))) * smoothstep(0.3, 0.9, 1.0 - vy);
   interior *= 1.0 - 0.7 * curtain;
@@ -67,7 +67,7 @@ void facade(vec2 uv, uint style, float seed, vec3 wallCol, inout vec3 albedo, in
   col = mix(col, glassAlb, win0 * (1.0 - 0.0 * mullion));
   rough = mix(rough, 0.06, win0);
   metal = mix(metal, 0.0, win0);
-  emissive = interior * lit * win0 * (0.4 + 1.2 * night) * 1.0;
+  emissive = interior * lit * win0 * (0.3 + 0.75 * night);
   if (st == 1u) {  // balcony slab + rail
     float slab = rectMask(f, vec2(-0.1, -0.02), vec2(1.1, 0.07), aa);
     col = mix(col, wallCol * 0.7, slab);
@@ -168,7 +168,7 @@ void main() {
     emissive = albedo * emisAmt;
     albedo *= 0.3;
   } else if (mat == MAT_GLASS) {
-    float inside = hash12(floor(vPos.xz * 1.5) + floor(vPos.y * 0.8));
+    float inside = 0.5 + 0.5 * vnoise3(vPos * vec3(0.7, 0.45, 0.7));
     albedo = vec3(0.02, 0.03, 0.04);
     emissive = srgb2lin(vCol.rgb) * emisAmt * (0.4 + 0.8 * inside) * (0.3 + 0.7 * night);
     rough = 0.05;

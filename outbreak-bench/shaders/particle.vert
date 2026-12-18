@@ -41,7 +41,9 @@ void main() {
   vec2 fc = (ndc * 0.5 + 0.5) * F.screen.xy;
   fc = clamp(fc, vec2(0.0), F.screen.xy - 1.0);
   vec3 amb = envAmbient(vec3(0.0, 1.0, 0.0)) * 0.9;
-  vLight = amb + F.sunColor.rgb * 0.18 * max(F.sunDir.y * 0.6 + 0.4, 0.0) + dynamicLightsSimple(iPosSize.xyz, cc.w, fc) * 2.0;
+  vec3 dyn = dynamicLightsSimple(iPosSize.xyz, cc.w, fc) * 2.0;
+  dyn = 2.6 * (1.0 - exp(-dyn / 2.6));  // soft clamp: puffs next to muzzle flashes must not blow out
+  vLight = amb + F.sunColor.rgb * 0.18 * max(F.sunDir.y * 0.6 + 0.4, 0.0) + dyn;
 #else
   vLight = vec3(1.0);
 #endif

@@ -336,16 +336,16 @@ void Sim::buildRenderLists(const RenderParams& rp, RenderLists* out) {
   // ---- search lights (volumetric cones + spot lights) ------------------------------------------------------------------------
   out->cones.clear();
   out->lights.clear();
-  const bool beams = rp.night > 0.08f;
+  const bool beams = rp.night > 0.2f;
   std::vector<LightGPU>& L = out->lights;
   if (beams) {
-    const float beamI = 0.4f + 0.6f * saturate(rp.night * 1.3f);
+    const float beamI = saturate((rp.night - 0.15f) / 0.5f);
     if (heli_.active) {
       Vec3 apex = heli_.lightPos;
       Vec3 tgt = heli_.lightTarget;
       float dist = length(tgt - apex);
-      if (out->cones.size() < rp.maxCones) out->cones.push_back(makeCone(apex, tgt, 0.075f, 1.12f, Vec3(1.0f, 0.95f, 0.82f), 1.15f * beamI));
-      L.push_back(makeSpot(apex, normalize(tgt - apex), 150.f, Vec3(1.0f, 0.95f, 0.85f) * (3.2f * (dist * dist + 1.f) / 0.7f) * beamI, 3.0f, 7.5f));
+      if (out->cones.size() < rp.maxCones) out->cones.push_back(makeCone(apex, tgt, 0.075f, 1.12f, Vec3(1.0f, 0.95f, 0.82f), 0.45f * beamI));
+      L.push_back(makeSpot(apex, normalize(tgt - apex), 150.f, Vec3(1.0f, 0.95f, 0.85f) * (1.5f * (dist * dist + 1.f) / 0.7f) * beamI, 3.0f, 7.5f));
     }
     for (int i = 0; i < 2; i++) {
       if (lightPropIdx_[i] < 0) continue;
@@ -357,8 +357,8 @@ void Sim::buildRenderLists(const RenderParams& rp, RenderLists* out) {
       dir = normalize(dir + Vec3(0, 0.03f, 0));
       Vec3 apex = v.pos + Vec3(0, 1.38f, 0) + dir * 0.7f;
       Vec3 tgt = apex + dir * 95.f;
-      if (out->cones.size() < rp.maxCones) out->cones.push_back(makeCone(apex, tgt, 0.045f, 1.f, Vec3(1.0f, 0.97f, 0.88f), 0.9f * beamI));
-      L.push_back(makeSpot(apex + dir * 2.f, dir, 110.f, Vec3(1.0f, 0.97f, 0.88f) * (2.6f * 60.f * 60.f / 0.7f) * beamI, 2.2f, 5.5f));
+      if (out->cones.size() < rp.maxCones) out->cones.push_back(makeCone(apex, tgt, 0.045f, 1.f, Vec3(1.0f, 0.97f, 0.88f), 0.3f * beamI));
+      L.push_back(makeSpot(apex + dir * 2.f, dir, 110.f, Vec3(1.0f, 0.97f, 0.88f) * (1.2f * 60.f * 60.f / 0.7f) * beamI, 2.2f, 5.5f));
     }
   }
   // police strobes

@@ -330,12 +330,12 @@ void Sim::spawnZombie(u32 slot, float x, float z, u32 seed, bool runner) {
     a.flags |= AF_RUNNER;
     a.gait = G_ZRUN;
     a.speed = 3.0f + 2.0f * rnd(seed, 12);
-    a.hp = 3.3f;
+    a.hp = 5.2f;
     a.lean = 0.25f + 0.2f * rnd(seed, 13);
   } else {
     a.gait = G_SHAMBLE;
     a.speed = (r < 0.62f ? 0.9f + 0.6f * rnd(seed, 12) : 1.6f + 0.8f * rnd(seed, 12));
-    a.hp = 4.4f;
+    a.hp = 7.0f;
     a.lean = 0.12f + 0.3f * rnd(seed, 13);
   }
   a.sway = (rnd(seed, 14) - 0.5f) * 0.3f;
@@ -548,6 +548,7 @@ void Sim::buildScenario() {
     size_t step = std::max<size_t>(1, slots.size() / nJ);
     for (size_t si = 0; si < slots.size() && count < nJ; si += step) {
       float x = slots[si].x + rng.range(-0.15f, 0.15f), z = slots[si].y;
+      if (z < kLineZ + 6.5f && std::abs(x - 2.6f) < 2.7f) continue;  // keep a lane free around the hero rifleman (camera work)
       u32 seed = hashCombine(cfg_.seed, 500u + count);
       float r = rnd(seed, 41);
       u16 model = r < 0.64f ? MODEL_JSDF_RIFLE : (r < 0.86f ? MODEL_JSDF_LMG : MODEL_JSDF_OFFICER);

@@ -640,7 +640,7 @@ void Sim::resolveShots() {
       speed = fsqrt(t.vx * t.vx + t.vz * t.vz);
       float p;
       if (e.weapon == W_SHOTGUN) p = clampf(1.0f - dist / 48.f, 0.08f, 0.95f);
-      else p = clampf(0.92f - dist * 0.0075f - speed * 0.04f, 0.18f, 0.9f);
+      else p = clampf(0.80f - dist * 0.009f - speed * 0.05f, 0.12f, 0.8f);
       if (e.fromGun) p *= 0.75f;
       hit = e.forceHit != 0 || rnd(h, 1) < p;
       head = e.forceHit == 2 || (hit && rnd(h, 2) < (e.weapon == W_HUNTING ? 0.45f : 0.12f));
@@ -964,14 +964,12 @@ void Sim::updateVehicles() {
   if (heliIdx_ >= 0) {
     VehicleInst& h = veh_[(size_t)heliIdx_];
     float t = (float)time_;
-    float phi = 0.7f + 0.145f * t;
-    float rad = 88.f + 14.f * fsin(t * 0.21f);
-    Vec3 c(6.f, 0.f, -25.f);
-    heli_.pos = Vec3(c.x + rad * fcos(phi), 62.f + 5.f * fsin(t * 0.7f), c.z + rad * fsin(phi));
-    float tx = -fsin(phi), tz = fcos(phi);
-    heli_.yaw = fatan2(tx, tz);
-    heli_.roll = 0.17f;
-    heli_.pitch = 0.07f;
+    // the helicopter patrols along the avenue (always above the street so that the street stays in view), nose on the target
+    heli_.pos = Vec3(3.f + 7.f * fsin(0.087f * t + 1.9f), 68.f + 4.f * fsin(t * 0.7f), -22.f + 50.f * fsin(0.13f * t + 0.8f));
+    heli_.lightTarget = Vec3(9.f * fsin(t * 0.31f), 0.f, -42.f + 20.f * fsin(t * 0.17f + 1.f));
+    heli_.yaw = fatan2(heli_.lightTarget.x - heli_.pos.x, heli_.lightTarget.z - heli_.pos.z);
+    heli_.roll = 0.07f * fsin(t * 0.4f);
+    heli_.pitch = 0.08f;
     h.pos = heli_.pos;
     h.yaw = heli_.yaw;
     h.pitch = heli_.pitch;
@@ -979,7 +977,6 @@ void Sim::updateVehicles() {
     h.rotor += dt * 28.f;
     h.tailRotor += dt * 120.f;
     h.castShadow = false;
-    heli_.lightTarget = Vec3(9.f * fsin(t * 0.31f), 0.f, -42.f + 20.f * fsin(t * 0.17f + 1.f));
     heli_.lightPos = transformPoint(vehicleMatrix(h), lib_->heli.lightPos);
   }
   // emitters (burning wrecks, craters)
