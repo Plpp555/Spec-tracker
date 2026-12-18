@@ -897,7 +897,9 @@ void Renderer::renderFrame(const FrameData& f) {
     uint32_t idx = (uint32_t)swapIndex;
     pi.pImageIndices = &idx;
     VkResult r = vkQueuePresentKHR(gfx_->queue(), &pi);
-    if (r == VK_ERROR_OUT_OF_DATE_KHR || r == VK_SUBOPTIMAL_KHR) I.needResize = true;
+    // VK_SUBOPTIMAL_KHR is expected on Android whenever the display is rotated against the identity pre-transform (the
+    // compositor rotates for us): it is not an error and must not trigger a swapchain re-creation on every frame.
+    if (r == VK_ERROR_OUT_OF_DATE_KHR) I.needResize = true;
     presented = r == VK_SUCCESS || r == VK_SUBOPTIMAL_KHR;
   }
 

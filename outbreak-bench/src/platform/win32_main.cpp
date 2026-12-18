@@ -383,8 +383,11 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int) {
   app.clearWindow();
   if (g.hwnd) DestroyWindow(g.hwnd);
   g.app = nullptr;
-  app.shutdown();
+  const bool showMessage = app.needsExternalMessage();
+  const std::string fatalMessage = app.fatalMessage();
   const int code = app.exitCode();
+  app.shutdown();
   SetThreadExecutionState(ES_CONTINUOUS);
+  if (showMessage) messageBox("Outbreak Bench を続行できません。\n\n" + fatalMessage, true);
   return code;
 }

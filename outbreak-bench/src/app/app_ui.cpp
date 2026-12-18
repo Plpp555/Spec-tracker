@@ -330,50 +330,65 @@ void App::drawMenu() {
   g.text(fmt("v%s  ・  Vulkan 1.0  ・  Windows / Android", kBenchVersion), W - 40.f, 36.f, 15.f, C_FAINT, TextAlign::Right);
   g.text("全CPUコア・全GPUベンダーで同一の処理", W - 40.f, 60.f, 15.f, C_FAINT, TextAlign::Right);
 
-  // ---- left: test selection --------------------------------------------------------------------------------------------
+  // ---- left: test selection (large cards: comfortable for fingers as well as for the mouse) --------------------------------------
   const float lx = 40.f, ly = 126.f, lw = 570.f, lh = 556.f;
   panel(g, lx, ly, lw, lh);
-  g.text("テスト内容", lx + 20.f, ly + 14.f, 15.f, C_DIM);
+  g.text("テスト内容", lx + 20.f, ly + 12.f, 15.f, C_DIM);
   struct ModeRow {
     const char* title;
     const char* sub;
   };
   static const ModeRow kModes[kTestModeCount] = {
       {"総合ベンチマーク", "グラフィックス + CPU（推奨）"},
-      {"グラフィックスのみ", "シネマティック描画テスト（約2分）"},
-      {"CPUのみ", "全コア群衆シミュレーション（シングル/マルチ）"},
-      {"ストレステスト", "総合テストを連続実行して安定性を測定"},
+      {"グラフィックスのみ", "シネマティック描画（約2分）"},
+      {"CPUのみ", "全コア群衆シミュレーション"},
+      {"ストレステスト", ""},
   };
-  float y = ly + 40.f;
+  const float gx = lx + 12.f, gw = lw - 24.f;
+  const float cardW = (gw - 8.f) * 0.5f, cardH = 84.f;
   for (int i = 0; i < kTestModeCount; i++) {
     const bool sel = (int)modeSel_ == i;
-    const float rh = 52.f;
-    const bool hov = g.hover(lx + 12.f, y, lw - 24.f, rh);
-    g.rect(lx + 12.f, y, lw - 24.f, rh, sel ? rgba8(232, 68, 54, 52) : (hov ? rgba8(255, 255, 255, 18) : rgba8(255, 255, 255, 8)));
-    if (sel) g.rect(lx + 12.f, y, 4.f, rh, C_RED);
-    g.text(kModes[i].title, lx + 30.f, y + 5.f, 21.f, sel ? C_TEXT : rgba8(206, 214, 224));
-    g.text(i == 3 ? fmt("総合テストを %d 回連続実行して安定性を測定", opt_.stressLoops) : std::string(kModes[i].sub), lx + 30.f, y + 30.f, 14.f, C_DIM);
-    if (g.clicked(lx + 12.f, y, lw - 24.f, rh)) modeSel_ = (TestMode)i;
-    y += rh + 6.f;
+    const float cx = gx + (cardW + 8.f) * (float)(i % 2), cy = ly + 36.f + (cardH + 8.f) * (float)(i / 2);
+    const bool hov = g.hover(cx, cy, cardW, cardH);
+    g.rect(cx, cy, cardW, cardH, sel ? rgba8(232, 68, 54, 56) : (hov ? rgba8(255, 255, 255, 20) : rgba8(255, 255, 255, 9)));
+    if (sel) g.rect(cx, cy, 4.f, cardH, C_RED);
+    g.text(kModes[i].title, cx + 18.f, cy + 9.f, 20.f, sel ? C_TEXT : rgba8(206, 214, 224));
+    const std::string sub = i == 3 ? fmt("総合テストを %d 回連続実行し、スコアの安定性を測定", opt_.stressLoops) : std::string(kModes[i].sub);
+    wrapText(g, sub, cx + 18.f, cy + 40.f, cardW - 30.f, 13.f, C_DIM, 18.f);
+    if (g.clicked(cx, cy, cardW, cardH)) modeSel_ = (TestMode)i;
   }
-  y += 6.f;
-  g.text("プリセット（解像度・影・群衆規模のみが変わります）", lx + 20.f, y, 15.f, C_DIM);
+  float y = ly + 36.f + (cardH + 8.f) * 2.f + 6.f;
+  g.text("プリセット（解像度・影・群衆規模だけが変わります）", lx + 20.f, y, 15.f, C_DIM);
   y += 26.f;
+  const float pw3 = (gw - 16.f) / 3.f, pH = 98.f;
   for (int i = 0; i < kPresetCount; i++) {
     const Preset& p = preset(i);
     const bool sel = presetSel_ == i;
-    const float rh = 48.f;
-    const bool hov = g.hover(lx + 12.f, y, lw - 24.f, rh);
-    g.rect(lx + 12.f, y, lw - 24.f, rh, sel ? rgba8(232, 68, 54, 52) : (hov ? rgba8(255, 255, 255, 18) : rgba8(255, 255, 255, 8)));
-    if (sel) g.rect(lx + 12.f, y, 4.f, rh, C_RED);
-    g.text(fmt("%s  %s", p.nameEn, p.nameJa), lx + 30.f, y + 4.f, 20.f, sel ? C_TEXT : rgba8(206, 214, 224));
-    g.text(fmt("%u×%u  影%u  群衆%u", p.render.width, p.render.height, p.render.shadowSize, p.sim.zombieMax), lx + 30.f, y + 29.f, 13.f, C_DIM);
-    if (i == (int)PresetId::Standard) g.text("基準", lx + lw - 30.f, y + 13.f, 15.f, C_AMBER, TextAlign::Right);
-    if (g.clicked(lx + 12.f, y, lw - 24.f, rh)) presetSel_ = i;
-    y += rh + 4.f;
+    const float cx = gx + (pw3 + 8.f) * (float)i;
+    const bool hov = g.hover(cx, y, pw3, pH);
+    g.rect(cx, y, pw3, pH, sel ? rgba8(232, 68, 54, 56) : (hov ? rgba8(255, 255, 255, 20) : rgba8(255, 255, 255, 9)));
+    if (sel) g.rect(cx, y, 4.f, pH, C_RED);
+    g.text(p.nameEn, cx + 16.f, y + 8.f, 20.f, sel ? C_TEXT : rgba8(206, 214, 224));
+    g.text(p.nameJa, cx + 16.f, y + 34.f, 13.f, C_DIM);
+    g.text(fmt("%u×%u", p.render.width, p.render.height), cx + 16.f, y + 56.f, 13.f, C_DIM);
+    g.text(fmt("影%u ・ 群衆%u", p.render.shadowSize, p.sim.zombieMax), cx + 16.f, y + 74.f, 12.f, C_FAINT);
+    if (i == (int)PresetId::Standard) g.text("基準", cx + pw3 - 12.f, y + 10.f, 14.f, C_AMBER, TextAlign::Right);
+    if (g.clicked(cx, y, pw3, pH)) presetSel_ = i;
   }
-  const float by = ly + lh - 70.f;
-  if (button(g, lx + 20.f, by, lw - 40.f, 56.f, "スタート", true, true, 26.f) || keyEdge_ == Key::Enter || keyEdge_ == Key::Space) wantStart_ = true;
+  y += pH + 14.f;
+  {  // what will happen
+    static const char* kModeNote[kTestModeCount] = {
+        "グラフィックステスト（約2分）の後に CPU テスト（数十秒）を実行し、総合スコアを算出します。",
+        "シネマティック映像を可能な限り高速に描画し、平均FPSと1%LOWからスコアを算出します。",
+        "GPU を使わず、全論理コアで群衆シミュレーションを実行します（シングル → マルチ）。",
+        "総合テストを繰り返し、スコアのばらつき（発熱による性能低下）を測定します。長時間かかります。",
+    };
+    wrapText(g, kModeNote[(int)modeSel_], lx + 20.f, y, lw - 40.f, 14.f, C_DIM, 20.f);
+    y += 44.f;
+    wrapText(g, preset(presetSel_).descJa, lx + 20.f, y, lw - 40.f, 13.f, C_FAINT, 18.f);
+  }
+  const float by = ly + lh - 72.f;
+  if (button(g, lx + 20.f, by, lw - 40.f, 58.f, "スタート", true, true, 26.f) || keyEdge_ == Key::Enter || keyEdge_ == Key::Space) wantStart_ = true;
 
   // ---- right: system -------------------------------------------------------------------------------------------------------
   const float rx = lx + lw + 22.f, rw = W - rx - 40.f;

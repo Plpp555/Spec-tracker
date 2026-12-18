@@ -238,10 +238,14 @@ void android_main(android_app* state) {
     }
     if (state->destroyRequested) break;
     if (host.app && host.windowReady && !quitting) {
-      if (!host.app->frame()) {  // the app wants to quit (menu: back, or an automatic run has finished)
+      if (!host.app->frame()) {  // the app wants to quit (menu: back, an automatic run has finished) or has failed
         quitting = true;
         host.windowReady = false;
-        ANativeActivity_finish(state->activity);
+        if (host.app->needsExternalMessage()) {
+          showFatal(host, "Outbreak Bench を続行できません。\n\n" + host.app->fatalMessage());  // closes the app when dismissed
+        } else {
+          ANativeActivity_finish(state->activity);
+        }
       }
     }
   }

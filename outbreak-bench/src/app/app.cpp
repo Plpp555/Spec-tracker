@@ -53,6 +53,16 @@ App::~App() { shutdown(); }
 // ---------------------------------------------------------------------------------------------------------------------
 // life cycle
 bool App::init(const AppOptions& opt, std::string* error) {
+  try {
+    return initImpl(opt, error);
+  } catch (const std::exception& e) {
+    if (error) *error = e.what();
+    broken_ = true;
+    return false;
+  }
+}
+
+bool App::initImpl(const AppOptions& opt, std::string* error) {
   opt_ = opt;
   if (opt_.dataDir.empty()) opt_.dataDir = ".";
   std::error_code ec;
@@ -87,23 +97,32 @@ bool App::init(const AppOptions& opt, std::string* error) {
 }
 
 void App::shutdown() {
-  if (!gfxReady_) return;
+  if (!gfxReady_) {
+    jobs().stop();
+    return;
+  }
   cpuTest_.abort();
   gfxRun_.abort();
   menuSim_.reset();
-  if (rendererReady_) {
-    renderer_.waitIdle();
-    if (pipelineCacheDirty_) {
-      std::vector<u8> blob = gfx_.pipelineCacheData();
-      if (!blob.empty()) {
-        std::ofstream f(pathFromUtf8(opt_.dataDir + "/pipeline_cache.bin"), std::ios::binary | std::ios::trunc);
-        if (f) f.write((const char*)blob.data(), (std::streamsize)blob.size());
+  if (!broken_) {  // after an unrecoverable error the GPU state is unknown: leave it to the operating system
+    try {
+      if (rendererReady_) {
+        renderer_.waitIdle();
+        if (pipelineCacheDirty_) {
+          std::vector<u8> blob = gfx_.pipelineCacheData();
+          if (!blob.empty()) {
+            std::ofstream f(pathFromUtf8(opt_.dataDir + "/pipeline_cache.bin"), std::ios::binary | std::ios::trunc);
+            if (f) f.write((const char*)blob.data(), (std::streamsize)blob.size());
+          }
+        }
+        renderer_.shutdown();
+        rendererReady_ = false;
       }
+      gfx_.shutdown();
+    } catch (const std::exception& e) {
+      OB_ERR("shutdown: %s", e.what());
     }
-    renderer_.shutdown();
-    rendererReady_ = false;
   }
-  gfx_.shutdown();
   gfxReady_ = false;
   jobs().stop();
 }
@@ -281,6 +300,7 @@ void App::fatalScreen(const std::string& msg) {
   fatalMsg_ = msg;
   screen_ = Screen::Fatal;
   exitCode_ = 1;
+  if (!rendererReady_) broken_ = true;  // nothing to draw the message with
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -329,14 +349,43 @@ void App::framePrepare() {
     prepareStep_ = 1;
     return;
   }
-  const Preset& p = preset(presetSel_);
   if (loadedPreset_ != presetSel_) {
+    const int wanted = presetSel_, previous = loadedPreset_;
     std::string err;
-    if (!buildRenderer(presetSel_, &err)) {
-      fatalScreen("プリセットを適用できません: " + err);
+    bool ok = false;
+    try {
+      ok = buildRenderer(wanted, &err);
+    } catch (const FatalError& e) {
+      err = e.what();
+    }
+    if (!ok) {
+      // typically not enough GPU memory for the bigger render targets: go back to the preset that worked
+      OB_ERR("Preset %s could not be applied: %s", preset(wanted).key, err.c_str());
+      renderer_.shutdown();
+      rendererReady_ = false;
+      loadedPreset_ = -1;
+      const int fallback = (previous >= 0 && previous != wanted) ? previous : (int)PresetId::Lite;
+      std::string err2;
+      bool ok2 = false;
+      if (fallback != wanted) {
+        try {
+          ok2 = buildRenderer(fallback, &err2);
+        } catch (const FatalError& e) {
+          err2 = e.what();
+        }
+      }
+      if (!ok2) {
+        rendererReady_ = false;
+        throw FatalError("プリセットを適用できません: " + err);
+      }
+      presetSel_ = fallback;
+      toast_ = std::string(preset(wanted).nameJa) + " を開始できません（GPUメモリ不足の可能性）。" + preset(fallback).nameJa + " に戻しました";
+      toastTime_ = 9.f;
+      gotoMenu();
       return;
     }
   }
+  const Preset& p = preset(presetSel_);
   if (prepKind_ == PrepareKind::Gfx) {
     gfxRun_.start(&city_, &lib_, p, 40);
     shotNext_ = 0;
@@ -489,6 +538,23 @@ void App::takeShot(const std::string& name) {
 }
 
 bool App::frame() {
+  if (broken_) return false;
+  try {
+    return frameImpl();
+  } catch (const std::exception& e) {
+    return failFatal(e.what());
+  }
+}
+
+bool App::failFatal(const std::string& msg) {
+  OB_ERR("Unrecoverable error: %s", msg.c_str());
+  fatalMsg_ = msg;
+  exitCode_ = 1;
+  broken_ = true;
+  return false;
+}
+
+bool App::frameImpl() {
   if (quit_) return false;
   frameCounter_++;
   if (screen_ != Screen::Fatal && !opt_.headless && (!haveWindow_ || winW_ == 0 || winH_ == 0)) {

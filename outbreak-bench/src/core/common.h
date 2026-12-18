@@ -12,6 +12,7 @@
 #include <cstring>
 #include <functional>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -70,7 +71,13 @@ enum class LogLevel { Info, Warn, Error };
 #define OB_PRINTF_FORMAT(a, b)
 #endif
 void logf(LogLevel lvl, const char* fmt, ...) OB_PRINTF_FORMAT(2, 3);
-[[noreturn]] void fatal(const char* fmt, ...);
+// fatal() logs the message and throws FatalError (unrecoverable errors: failed Vulkan calls, broken invariants).  The
+// application catches it at the top of its main loop, reports the message and exits cleanly.
+class FatalError : public std::runtime_error {
+ public:
+  explicit FatalError(const std::string& m) : std::runtime_error(m) {}
+};
+[[noreturn]] void fatal(const char* fmt, ...) OB_PRINTF_FORMAT(1, 2);
 const std::vector<std::string>& logTail();
 
 #define OB_LOG(...) ::ob::logf(::ob::LogLevel::Info, __VA_ARGS__)

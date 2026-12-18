@@ -68,6 +68,9 @@ class App {
   int exitCode() const { return exitCode_; }
   const std::string& fatalMessage() const { return fatalMsg_; }
   void setTouchMode(bool touch) { touchInput_ = touch; }
+  // True when the application stopped because of an unrecoverable error that could not be shown inside the window: the
+  // platform layer has to display fatalMessage() itself (message box / dialog).
+  bool needsExternalMessage() const { return broken_; }
   bool testRunning() const { return screen_ == Screen::RunGfx || screen_ == Screen::RunCpu || screen_ == Screen::Prepare; }
 
  private:
@@ -75,6 +78,9 @@ class App {
   enum class PrepareKind { Gfx, Cpu };
 
   // ---- lifecycle / boot ----
+  bool initImpl(const AppOptions& opt, std::string* error);
+  bool frameImpl();
+  bool failFatal(const std::string& msg);
   bool bootStep();
   bool buildRenderer(int presetIndex, std::string* error);
   void loadSettings();
@@ -126,6 +132,7 @@ class App {
   Screen screen_ = Screen::Boot;
   int exitCode_ = 0;
   bool quit_ = false;
+  bool broken_ = false;  // unrecoverable error: no more GPU work, the platform layer shows fatalMsg_
   std::string fatalMsg_;
 
   GfxDevice gfx_;

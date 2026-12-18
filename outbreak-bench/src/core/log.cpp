@@ -56,11 +56,13 @@ void logf(LogLevel lvl, const char* fmt, ...) {
 }
 
 void fatal(const char* fmt, ...) {
+  char msg[1024];
   va_list ap;
   va_start(ap, fmt);
-  vlog(LogLevel::Error, fmt, ap);
+  std::vsnprintf(msg, sizeof msg, fmt, ap);
   va_end(ap);
-  std::abort();
+  logf(LogLevel::Error, "%s", msg);
+  throw FatalError(msg);
 }
 
 const std::vector<std::string>& logTail() { return g_tail; }
