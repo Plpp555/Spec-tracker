@@ -388,7 +388,10 @@ void addBuilding(World& W, const Lot& lot, float H, int style, u32 wall, bool la
     if (lot.road[r]) addSignPanels(W, lot, kSideOfRoadFlag[r], rng, landmark);
   C.buildings.push_back({lot.x0, lot.z0, lot.x1, lot.z1});
   C.buildingHeights.push_back(H);
-  if (H >= 16.f && H <= 48.f && std::max(std::abs(cx), std::abs(cz)) < 140.f) C.rooftops.push_back(Vec3(cx, H, cz));
+  if (!setback && H >= 14.f && H <= 48.f && std::max(std::abs(cx), std::abs(cz)) < 140.f) {
+    C.rooftops.push_back(Vec3(cx, H, cz));
+    C.rooftopRects.push_back({lot.x0, lot.z0, lot.x1, lot.z1});
+  }
 }
 
 // --------------------------------------------------------------------------------------------------------------------

@@ -50,7 +50,8 @@ struct CityData {
   std::vector<float> buildingHeights;
   std::vector<ParkedVehicle> parked;
   std::vector<LampSpot> lamps;
-  std::vector<Vec3> rooftops;
+  std::vector<Vec3> rooftops;      // flat roofs: building centre x, roof height, centre z
+  std::vector<Rect2> rooftopRects;  // footprint of each flat roof (same order as rooftops)
   Vec3 crossing{0, 0, 0};
   float viaductZ = -180.f, viaductY = 8.f;
   float bridgeZ = -48.f, bridgeY = 5.6f;
