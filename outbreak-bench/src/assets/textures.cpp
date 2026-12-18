@@ -1,5 +1,7 @@
 #include "assets/textures.h"
 
+#include <cstring>
+
 #include <algorithm>
 #include <cmath>
 
@@ -207,6 +209,12 @@ int pickSign(char kind, u32 hash) {
   int k = (int)(hash % (u32)n);
   for (size_t i = 0; i < kSignCount; i++)
     if (kSigns[i].kind == kind && k-- == 0) return (int)i;
+  return -1;
+}
+
+int findSign(const char* text) {
+  for (size_t i = 0; i < kSignCount; i++)
+    if (std::strcmp(kSigns[i].text, text) == 0) return (int)i;
   return -1;
 }
 

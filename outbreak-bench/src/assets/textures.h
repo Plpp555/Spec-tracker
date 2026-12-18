@@ -41,6 +41,8 @@ bool buildTextures(TextureSet* out);
 
 // Signs: pick an entry of a given kind ('h','w','v','s','b'); returns index into kSigns or -1
 int pickSign(char kind, u32 hash);
+// index of the sign with exactly this text (or -1)
+int findSign(const char* text);
 // UV rectangle (u0,v0,u1,v1) of a sign, inset by half a texel
 void signUV(int signIndex, float* u0, float* v0, float* u1, float* v1);
 
