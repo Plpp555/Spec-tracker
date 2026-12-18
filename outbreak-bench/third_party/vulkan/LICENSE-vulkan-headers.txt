@@ -1,0 +1,6 @@
+Vulkan-Headers (vulkan/*.h, vk_video/*.h)
+Copyright 2015-2024 The Khronos Group Inc.
+SPDX-License-Identifier: Apache-2.0 OR MIT
+Source: https://github.com/KhronosGroup/Vulkan-Headers
+(The headers are vendored unmodified so that the project builds without a Vulkan SDK.
+ The license text of each file is contained in its header comment.)

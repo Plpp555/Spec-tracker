@@ -1,0 +1,15 @@
+build/
+build-*/
+*.o
+*.obj
+.cache/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/.cxx/
+android/local.properties
+*.apk
+*.aab
+out/
+result*.json
+shot*.png
