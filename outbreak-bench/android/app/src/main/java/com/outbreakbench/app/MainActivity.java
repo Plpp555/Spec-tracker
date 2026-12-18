@@ -60,6 +60,20 @@ public class MainActivity extends NativeActivity {
         return args != null ? args : "";
     }
 
+    /** Called from native code: opens the share sheet with the result summary. */
+    public void shareText(final String text) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("text/plain");
+                send.putExtra(Intent.EXTRA_SUBJECT, "Outbreak Bench");
+                send.putExtra(Intent.EXTRA_TEXT, text);
+                startActivity(Intent.createChooser(send, "Outbreak Bench"));
+            }
+        });
+    }
+
     /** Called from native code (any thread): shows a message and closes the app when it is dismissed. */
     public void showFatalError(final String message) {
         runOnUiThread(new Runnable() {

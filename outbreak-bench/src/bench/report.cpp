@@ -299,3 +299,37 @@ std::string toJson(const BenchResult& r) {
 }
 
 }  // namespace ob
+
+namespace ob {
+
+std::string summaryText(const BenchResult& r) {
+  char b[512];
+  std::string t;
+  auto add = [&](const char* fmtStr, auto... a) {
+    std::snprintf(b, sizeof b, fmtStr, a...);
+    t += b;
+  };
+  const Preset* pr = presetByKey(r.env.presetKey.c_str());
+  add("Outbreak Bench %s [%s]\n", r.env.benchVersion.c_str(), pr ? pr->nameEn : r.env.presetKey.c_str());
+  if (r.overall > 0) add("総合スコア %d\n", r.overall);
+  if (r.hasGfx) {
+    if (r.gfx.valid) add("グラフィックス %d  (平均 %.1f fps / 1%%LOW %.1f fps / %s)\n", r.gfx.score, r.gfx.avgFps, r.gfx.p1LowFps, r.gfx.boundBy);
+    else add("グラフィックス 無効（%u フレームで中断）\n", r.gfx.frames);
+  }
+  if (r.hasCpu && r.cpu.valid)
+    add("CPU マルチ %d / シングル %d  (%d スレッド, スケーリング %.2f×, 結果の一致 %s)\n", r.cpu.scoreMulti, r.cpu.scoreSingle, r.cpu.threads, r.cpu.scaling,
+        r.cpu.deterministic ? "OK" : "NG");
+  const SysInfo& s = r.sys;
+  std::string dev = s.deviceVendor.empty() ? s.deviceModel : s.deviceVendor + " " + s.deviceModel;
+  if (!dev.empty()) t += "端末: " + dev + "\n";
+  const std::string soc = s.socModel.empty() ? std::string() : (s.socVendor.empty() ? s.socModel : s.socVendor + " " + s.socModel);
+  t += "CPU: " + (soc.empty() ? "" : soc + " / ") + (s.cpuBrand.empty() ? s.cpuVendor : s.cpuBrand) + "\n";
+  if (!s.clusterSummary.empty()) t += "コア構成: " + s.clusterSummary + "\n";
+  t += "GPU: " + r.env.gpuName + " (" + r.env.gpuDriver + ")\n";
+  t += "OS: " + s.osName + "\n";
+  add("内部解像度 %ux%u\n", r.env.internalW, r.env.internalH);
+  for (const std::string& n : r.env.notes) t += "※ " + n + "\n";
+  return t;
+}
+
+}  // namespace ob

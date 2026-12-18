@@ -23,6 +23,13 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "Initialisation failed: %s\n", err.c_str());
     return 1;
   }
+  // The result screen's export button prints the summary (there is no clipboard here).
+  app.setExportHandler(
+      [](const std::string& text) {
+        std::fputs(text.c_str(), stdout);
+        std::fflush(stdout);
+      },
+      "概要を出力");
   while (app.frame()) {
   }
   const int code = app.exitCode();

@@ -638,7 +638,28 @@ void App::drawResults() {
   yy += wrapText(g, "GPU: " + r.env.gpuName, lx + 18.f, yy, lw - 36.f, 14.f, C_TEXT, 19.f);
   yy += wrapText(g, "CPU: " + (r.sys.cpuBrand.empty() ? r.sys.cpuVendor : r.sys.cpuBrand) + fmt(" ・ %d スレッド", r.env.threads), lx + 18.f, yy, lw - 36.f, 14.f, C_TEXT, 19.f);
   yy += wrapText(g, fmt("内部 %u×%u ・ 表示 %u×%u ・ %s", r.env.internalW, r.env.internalH, r.env.windowW, r.env.windowH, r.env.presentMode == "offscreen" ? "オフスクリーン" : "ウィンドウ"), lx + 18.f, yy, lw - 36.f, 13.f, C_DIM, 18.f);
-  for (const std::string& n : r.env.notes) yy += wrapText(g, "・" + n, lx + 18.f, yy + 4.f, lw - 36.f, 13.f, C_AMBER, 18.f) + 4.f;
+  {
+    // notes: shrink when there are many, and never run into the saved-file line below
+    const float noteLimit = 720.f - 88.f - 32.f;
+    auto notesHeight = [&](float size, float lh) {
+      float h = 0.f;
+      for (const std::string& n : r.env.notes) h += wrapText(g, "・" + n, 0.f, 0.f, lw - 36.f, size, C_AMBER, lh, false) + 4.f;
+      return h;
+    };
+    float size = 13.f, lh = 18.f;
+    if (yy + notesHeight(size, lh) > noteLimit) {
+      size = 11.5f;
+      lh = 15.5f;
+    }
+    size_t shown = 0;
+    for (const std::string& n : r.env.notes) {
+      const float h = wrapText(g, "・" + n, 0.f, 0.f, lw - 36.f, size, C_AMBER, lh, false);
+      if (yy + 4.f + h > noteLimit) break;
+      yy += wrapText(g, "・" + n, lx + 18.f, yy + 4.f, lw - 36.f, size, C_AMBER, lh) + 4.f;
+      shown++;
+    }
+    if (shown < r.env.notes.size()) g.text(fmt("…ほか %zu 件（保存した結果ファイルを参照）", r.env.notes.size() - shown), lx + 18.f, noteLimit + 2.f, 11.f, C_FAINT);
+  }
   if (!lastFile_.empty()) {
     std::string f = lastFile_;
     const size_t slash = f.find_last_of("/\\");
@@ -654,8 +675,14 @@ void App::drawResults() {
     g.text("各回のスコア", rx + 20.f, ry + 12.f, 15.f, C_DIM);
     int mn = 1 << 30, mx = 0;
     double sum = 0;
+    // headline score of one run: combined, else the graphics score, else the CPU score (partial runs)
+    auto runScore = [](const BenchResult& b) {
+      if (b.overall > 0) return b.overall;
+      if (b.hasGfx && b.gfx.valid) return b.gfx.score;
+      return b.hasCpu && b.cpu.valid ? b.cpu.scoreMulti : 0;
+    };
     for (const BenchResult& b : finished_) {
-      const int sc = b.overall > 0 ? b.overall : (b.hasGfx ? b.gfx.score : b.cpu.scoreMulti);
+      const int sc = runScore(b);
       mn = std::min(mn, sc);
       mx = std::max(mx, sc);
       sum += sc;
@@ -664,7 +691,7 @@ void App::drawResults() {
     const size_t shown = std::min<size_t>(finished_.size(), 10);
     for (size_t i = finished_.size() - shown; i < finished_.size(); i++) {
       const BenchResult& b = finished_[i];
-      const int sc = b.overall > 0 ? b.overall : (b.hasGfx ? b.gfx.score : b.cpu.scoreMulti);
+      const int sc = runScore(b);
       g.text(fmt("#%zu", i + 1), rx + 20.f, ty, 15.f, C_FAINT);
       g.text(fmtInt(sc), rx + 90.f, ty - 2.f, 18.f, C_TEXT);
       g.text(fmt("GFX %d  CPU %d  平均 %.1f fps", b.gfx.score, b.cpu.scoreMulti, b.gfx.avgFps), rx + 200.f, ty, 15.f, C_DIM);
@@ -750,6 +777,16 @@ void App::drawResults() {
   if (button(g, lx + 190.f, byy, 176.f, 48.f, "メニューへ", false)) {
     gotoMenu();
     return;
+  }
+  // copy / share / print the summary: top right corner, level with the title
+  if (exportFn_) {
+    const float ex = W - 40.f - 176.f, ey = 26.f;
+    if (button(g, ex, ey, 176.f, 44.f, exportLabel_, false)) {
+      exportFn_(summaryText(finished_.back()));
+      toast_ = "結果の概要を書き出しました";
+      toastTime_ = 3.f;
+    }
+    if (toastTime_ > 0.f && !toast_.empty()) g.text(toast_, ex + 176.f, ey + 49.f, 14.f, C_AMBER, TextAlign::Right);
   }
 }
 

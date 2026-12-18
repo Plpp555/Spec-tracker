@@ -36,6 +36,8 @@ struct BenchResult {
 
 std::string timestampUtc();
 std::string toJson(const BenchResult& r);
+// Human readable summary (UTF-8, several lines) for sharing / pasting: scores, key statistics and the system.
+std::string summaryText(const BenchResult& r);
 // "20250131_174502" style stamp for file names
 std::string timestampForFile();
 

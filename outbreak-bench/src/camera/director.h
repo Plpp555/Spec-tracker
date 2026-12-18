@@ -47,7 +47,8 @@ class Director {
 
   const DirectorFrame& frame() const { return f_; }
   float time() const { return t_; }
-  bool finished() const { return t_ >= kDuration; }
+  // half a frame of slack: the clock is a float sum of 3060 steps and must end after exactly 3060 frames
+  bool finished() const { return t_ >= kDuration - 0.5f / 30.f; }
   float progress() const { return t_ / kDuration; }
 
   static int shotCount();

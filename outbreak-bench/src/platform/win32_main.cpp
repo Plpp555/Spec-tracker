@@ -11,6 +11,7 @@
 #include <shellapi.h>
 
 #include <algorithm>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -288,6 +289,29 @@ HWND createMainWindow(HINSTANCE inst, const ob::AppOptions& opt) {
   return CreateWindowExW(exStyle, kWindowClass, L"Outbreak Bench", style, x, y, w, h, nullptr, nullptr, inst, nullptr);
 }
 
+// "Copy" button of the result screen
+void copyToClipboard(const std::string& utf8) {
+  std::wstring w;
+  for (wchar_t c : toWide(utf8)) {  // Windows text uses CR LF
+    if (c == L'\n') w += L'\r';
+    w += c;
+  }
+  if (!OpenClipboard(g.hwnd)) return;
+  EmptyClipboard();
+  HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE, (w.size() + 1) * sizeof(wchar_t));
+  if (mem) {
+    void* p = GlobalLock(mem);
+    if (p) {
+      std::memcpy(p, w.c_str(), (w.size() + 1) * sizeof(wchar_t));
+      GlobalUnlock(mem);
+      if (!SetClipboardData(CF_UNICODETEXT, mem)) GlobalFree(mem);
+    } else {
+      GlobalFree(mem);
+    }
+  }
+  CloseClipboard();
+}
+
 void updateCursorVisibility(const ob::App& app) {
   // hide the pointer while a test runs and the mouse has been still for a moment
   const bool hide = app.testRunning() && GetTickCount64() - g.lastMove > 1500;
@@ -353,6 +377,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int) {
   }
   g.hwnd = hwnd;
   g.lastMove = GetTickCount64();
+  app.setExportHandler(copyToClipboard, "結果をコピー");
   {
     RECT rc;
     GetClientRect(hwnd, &rc);

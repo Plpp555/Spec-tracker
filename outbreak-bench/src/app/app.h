@@ -2,6 +2,7 @@
 // Linux) only create the window, pump events and call App::frame().
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -68,6 +69,12 @@ class App {
   int exitCode() const { return exitCode_; }
   const std::string& fatalMessage() const { return fatalMsg_; }
   void setTouchMode(bool touch) { touchInput_ = touch; }
+  // Platform hook for the result screen: copy to the clipboard (Windows) or open the share sheet (Android).  `label` is the text of
+  // the button (UTF-8).  Without a handler the button is not shown.
+  void setExportHandler(std::function<void(const std::string&)> fn, const char* label) {
+    exportFn_ = std::move(fn);
+    exportLabel_ = label ? label : "";
+  }
   // True when the application stopped because of an unrecoverable error that could not be shown inside the window: the
   // platform layer has to display fatalMessage() itself (message box / dialog).
   bool needsExternalMessage() const { return broken_; }
@@ -163,6 +170,8 @@ class App {
   double lastMenuFrame_ = 0;
   u32 frameCounter_ = 0;
   bool touchInput_ = false;
+  std::function<void(const std::string&)> exportFn_;
+  std::string exportLabel_;
   bool wantStart_ = false;
   std::vector<float> cpuRing_;
   std::string lastSummary_;

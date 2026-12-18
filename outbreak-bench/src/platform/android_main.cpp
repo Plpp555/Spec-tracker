@@ -90,6 +90,22 @@ void showFatal(Host& h, const std::string& text) {
   env->DeleteLocalRef(cls);
 }
 
+// "Share" button of the result screen: Android's share sheet
+void shareText(Host& h, const std::string& text) {
+  JNIEnv* env = h.env;
+  jobject act = h.state->activity->clazz;
+  jclass cls = env->GetObjectClass(act);
+  jmethodID mid = env->GetMethodID(cls, "shareText", "(Ljava/lang/String;)V");
+  if (mid && !clearJavaException(env)) {
+    jstring js = env->NewStringUTF(jniSafe(text).c_str());
+    env->CallVoidMethod(act, mid, js);
+    clearJavaException(env);
+    if (js) env->DeleteLocalRef(js);
+  }
+  clearJavaException(env);
+  env->DeleteLocalRef(cls);
+}
+
 bool prepareOptions(Host& h) {
   if (h.optionsReady) return true;
   ob::AppOptions opt;
@@ -135,6 +151,7 @@ void onCmd(android_app* a, int32_t cmd) {
           break;
         }
         app->setTouchMode(true);
+        app->setExportHandler([&h](const std::string& text) { shareText(h, text); }, "共有");
         h.app = std::move(app);
       }
       ob::NativeWindow nw;

@@ -2,6 +2,7 @@
 #include "core/fsutil.h"
 
 #include <chrono>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -442,6 +443,11 @@ void App::writeResult(const BenchResult& r, const char* suffix) {
     f.write(json.data(), (std::streamsize)json.size());
     lastFile_ = name;
     OB_LOG("Result written: %s", name.c_str());
+    if (opt_.headless) {  // command line runs (CI, automation): the summary goes to the log as well
+      const std::string text = summaryText(r);
+      std::fputs(text.c_str(), stdout);
+      std::fflush(stdout);
+    }
   } else {
     OB_WARN("Could not write %s", name.c_str());
     lastFile_.clear();
